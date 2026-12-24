@@ -31,7 +31,7 @@ In the full archive, `make records` checks local inputs and makes no network req
 | Inspect the alternate layout | `make preview` | [ICLR format preview](../artifacts/iclr-preview.pdf) with an explicit draft header |
 | Rebuild from recorded inputs | `make reproduce` | Analysis, figures, verification and two-column PDF, in that order |
 
-The [manuscript archive](https://github.com/ddy314/packet-speculation/releases/download/v1/paper-source.tar.gz) is independent of the analysis. Extract it into an empty folder and run `pdflatex paper.tex` twice there. It contains a generated bibliography, all figures and all tables.
+The [manuscript archive](https://github.com/ddy314/packet-speculation/releases/download/v1/paper-source.tar.gz) is independent of the analysis. Extract it into an empty folder and run `pdflatex paper.tex` three times there to settle the references and PDF bookmarks. It contains a generated bibliography, all figures and all tables.
 
 ## Read a result
 
