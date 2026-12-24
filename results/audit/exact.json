@@ -1,0 +1,16 @@
+{
+  "grid": 12,
+  "vocabulary": 3,
+  "max_probes": 6,
+  "ordered_law_pairs": 8281,
+  "packet_settings_per_algorithm": 149058,
+  "algorithms_checked": 2,
+  "witnesses": {
+    "shared_substitution_bias_m1": "1/12",
+    "independent_substitution_bias_m1": "1/8",
+    "opposite_slopes": [
+      "1/3",
+      "-1/3"
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "gsm": {
+    "repo": "openai/gsm8k",
+    "revision": "740312add88f781978c0658806c59bc2815b9866",
+    "path": "main/test-00000-of-00001.parquet",
+    "size": 419088,
+    "sha256": "ee7b8da9e381df27b9e3f7758a159ab2bdaa4dbaa910546cbbc47e0cb44e4f59"
+  },
+  "code": {
+    "repo": "openai/openai_humaneval",
+    "revision": "7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544",
+    "path": "openai_humaneval/test-00000-of-00001.parquet",
+    "size": 83920,
+    "sha256": "2f2871a15fbc95b6c683043359f4ed8e144c5a1c4f24f25f66bc51f598dfcfb6"
+  },
+  "chat": {
+    "repo": "HuggingFaceH4/no_robots",
+    "revision": "e6f9a4ac5c37faeb744ba9ecf0473184d7f8105b",
+    "path": "data/test-00000-of-00001.parquet",
+    "size": 570905,
+    "sha256": "60707b2636a46e37bb0c1e9ca263a18553f430317b7a53c691676d6a492fc0f2"
+  },
+  "multi": {
+    "repo": "CohereLabs/aya_dataset",
+    "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+    "path": "data/test-00000-of-00001.parquet",
+    "size": 977517,
+    "sha256": "52bbb79461bff9887c9987a5737d9a06f5ec6c78c08d770828c37fc182ce2cca"
+  },
+  "instruct": {
+    "repo": "google/IFEval",
+    "revision": "966cd89545d6b6acfd7638bc708b98261ca58e84",
+    "path": "ifeval_input_data.jsonl",
+    "size": 207111,
+    "git_blob": "7c875005c09550bc3fd94c7f42867f78490bc554"
+  },
+  "mbpp": {
+    "repo": "google-research-datasets/mbpp",
+    "revision": "4bb6404fdc6cacfda99d4ac4205087b89d32030c",
+    "path": "full/test-00000-of-00001.parquet",
+    "size": 115824,
+    "sha256": "566fd53060ffba5766dace1d1e2f4c38906781526de222b0dfbdbc325b696c77"
+  },
+  "pref": {
+    "repo": "HuggingFaceH4/ultrafeedback_binarized",
+    "revision": "3949bf5f8c17c394422ccfab0c31ea9c20bdeb85",
+    "path": "data/test_sft-00000-of-00001.parquet",
+    "size": 3719085,
+    "sha256": "f54e1c8df3d3831b6b70711fcd9225931da12964b73f33fe99317b4ebe5d7e09"
+  }
+}

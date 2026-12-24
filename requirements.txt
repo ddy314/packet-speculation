@@ -1,0 +1,7 @@
+# CPU-only reader, analysis, figures, protocol and rational audits (Python 3.12).
+numpy==2.5.3
+pandas==3.0.5
+pyarrow==23.0.1
+matplotlib==3.11.1
+pytest==9.1.1
+zstandard==0.25.0
