@@ -31,15 +31,12 @@ case "$task" in
             mkdir -p /content/packet
             cd /content/packet
             tar -xzf /content/packet-source.tar.gz
-            bash cloud/setup.sh Qwen3-0.6B Qwen3-1.7B Qwen3-14B OLMo-2-0425-1B-Instruct OLMo-2-1124-7B-Instruct' </dev/null
+            bash cloud/setup.sh Qwen3-0.6B Qwen3-1.7B OLMo-2-0425-1B-Instruct OLMo-2-1124-7B-Instruct' </dev/null
         ;;
     paths)
         common=(code gsm chat multi --n 128 --precision fp16 --nf4)
-        paths q14 main "${common[@]}" --batch 4 --chunk 16
-        "$py" scripts/provenance.py main q14
         paths olmo main "${common[@]}" --batch 10 --chunk 32 --credit
         "$py" scripts/provenance.py main olmo
-        paths q14 credit "${common[@]}" --batch 4 --chunk 16
         stress base
         stress hot --temp 1.3
         stress top --temp 0.7 --top-k 20 --top-p 0.9
@@ -50,16 +47,11 @@ case "$task" in
             options=()
             if [[ "$layout" = aligned ]]; then options+=(--aligned); fi
             "$py" scripts/cache_audit.py q3 --session "$session" "${options[@]}"
-            "$py" scripts/cache_audit.py q14 --session "$session" --nf4 "${options[@]}"
         done
         ;;
     live)
         live q3 wan
-        live q14 joint --nf4 --skip 224 --modes block_hist block block_hist_small \
-            sparse_block sparse_block_small shared packet server
-        live q14 sharp --nf4 --skip 256 --draft-temperature .7 \
-            --modes block_hist sparse_block shared packet
-        live q14 aligned --aligned --nf4 --skip 304 \
+        live q3 aligned --aligned --skip 304 \
             --modes block_hist sparse_block shared server
         ;;
     *)

@@ -17,8 +17,6 @@ PAIRS = {
     "smol": ("SmolLM2-1.7B-Instruct", "SmolLM2-135M-Instruct"),
     "q3": ("Qwen3-1.7B", "Qwen3-0.6B"),
     "q8": ("Qwen3-8B", "Qwen3-0.6B"),
-    "q8bf": ("Qwen3-8B", "Qwen3-0.6B"),
-    "q14": ("Qwen3-14B", "Qwen3-0.6B"),
     "olmo": ("OLMo-2-1124-7B-Instruct", "OLMo-2-0425-1B-Instruct"),
 }
 NAMES = {

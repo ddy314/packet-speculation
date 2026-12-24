@@ -411,12 +411,10 @@ def edits(d, out):
 
 
 def live(d, out):
-    fig = plt.figure(figsize=(7.05, 2.25))
+    fig = plt.figure(figsize=(7.05, 1.90))
     modules = [
         ("shared", "Shared"),
         ("sparse_block", "Sparse"),
-        ("packet", "Token"),
-        ("block", "Marks"),
         ("block_hist", "Counts"),
         ("server", "Stream"),
     ]
@@ -425,17 +423,17 @@ def live(d, out):
     for idx, (key, x, width) in enumerate(
         [("device_ms", 0.10, 0.35), ("decode_ms", 0.548, 0.41)]
     ):
-        a = fig.add_axes([x, 0.20, width, 0.612])
+        a = fig.add_axes([x, 0.232, width, 0.573])
         largest = 0
         for j, (mode, label) in enumerate(modules):
-            row = d.live.loc[("joint", mode, key)]
+            row = d.live.loc[("aligned", mode, key)]
             y = len(modules) - j - 1
             color = SEA if mode == "block_hist" else RUST if mode == "server" else GRAY
             a.plot([0, row.estimate], [y, y], lw=1.9, color=RULE)
             effect(a, y, row, color, "o")
             largest = max(largest, row.hi)
         for j, (mode, label) in enumerate(modules):
-            row = d.live.loc[("joint", mode, key)]
+            row = d.live.loc[("aligned", mode, key)]
             a.text(
                 row.hi + largest * 0.03,
                 len(modules) - j - 1,
@@ -462,7 +460,7 @@ def main(d, out):
     two_calls(out)
     comparison(d, out)
     edits(d, out)
-    if "joint" in d.panels:
+    if "aligned" in d.panels:
         live(d, out)
 
 

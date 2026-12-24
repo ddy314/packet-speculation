@@ -70,7 +70,6 @@ def main_panel(d, out):
         "q25": "Qwen2.5 0.5 / 1.5",
         "q3": "Qwen3 0.6 / 1.7",
         "q8": "Qwen3 0.6 / 8",
-        "q14": "Qwen3 0.6 / 14",
         "olmo": "OLMo 2 1 / 7",
         "smol": "SmolLM2 0.135 / 1.7",
         "pool": bold("Pooled primary"),
@@ -79,7 +78,7 @@ def main_panel(d, out):
     counts = {p: int(d.prompts(p).n.sum()) for p in d.pairs}
     counts["pool"] = sum(counts[p] for p in PRIMARY)
     for p in (*PRIMARY, "pool", *d.pairs[4:]):
-        if p == "pool" or p == "q14":
+        if p in ("pool", "olmo"):
             for arr in [rows, cal, small]:
                 arr.append(None)
         code = bold("Pool") if p == "pool" else CODES[p]
@@ -339,22 +338,22 @@ def wire(d, out):
     if not hasattr(d, "cache"):
         return
     r = []
-    for p in ("q3", "q14"):
-        for aligned in (False, True):
-            for kind in ("suffix", "shape"):
-                result = d.cache.loc[(p, aligned, kind)]
-                r.append(
-                    [
-                        CODES[p],
-                        "Fixed" if aligned else "Standard",
-                        "Tail" if kind == "suffix" else "Step",
-                        f"{int(result.identical)}/{int(result.rows)}",
-                        f(result.mean_tv, 5),
-                        f(result.max_tv, 5),
-                        int(result.lead_changes),
-                        int(result.draw_changes),
-                    ]
-                )
+    p = "q3"
+    for aligned in (False, True):
+        for kind in ("suffix", "shape"):
+            result = d.cache.loc[(p, aligned, kind)]
+            r.append(
+                [
+                    CODES[p],
+                    "Fixed" if aligned else "Standard",
+                    "Tail" if kind == "suffix" else "Step",
+                    f"{int(result.identical)}/{int(result.rows)}",
+                    f(result.mean_tv, 5),
+                    f(result.max_tv, 5),
+                    int(result.lead_changes),
+                    int(result.draw_changes),
+                ]
+            )
     make_table(
         out,
         "cache",

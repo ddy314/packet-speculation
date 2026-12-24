@@ -11,13 +11,12 @@ from src.evaluation import DATA, PRIMARY
 ROOT = DATA.parent
 PAPER = ROOT / "paper"
 SUMMARY = DATA / "tables"
-PAIRS = (*PRIMARY, "q14", "olmo")
+PAIRS = (*PRIMARY, "olmo")
 CODES = {
     "q25": "Q2.5",
     "smol": "Smol",
     "q3": "Q3",
     "q8": "Q8",
-    "q14": "Q14",
     "olmo": "OLMo",
 }
 NAMES = {
@@ -25,7 +24,6 @@ NAMES = {
     "smol": "SmolLM2",
     "q3": "Qwen3 1.7B",
     "q8": "Qwen3 8B",
-    "q14": "Qwen3 14B",
     "olmo": "OLMo 2",
 }
 BRIEF = {
@@ -33,7 +31,6 @@ BRIEF = {
     "smol": "SmolLM2",
     "q3": "Q3–1.7B",
     "q8": "Q3–8B",
-    "q14": "Q3–14B",
     "olmo": "OLMo 2",
 }
 SHARED = "gumbel"
@@ -46,8 +43,8 @@ NARROW = "joint_narrow_counts_100"
 TUNED = "tuned_joint"
 GRID = "tuned_joint_all128"
 STRESS = ("stress-base", "stress-seed", "stress-hot", "stress-top")
-LIVES = ("wan", "joint", "sharp", "aligned")
-LIVE_NAMES = {"wan": "Q3", "joint": "Q14", "sharp": "Q14 cold", "aligned": "Q14 fixed"}
+LIVES = ("wan", "aligned")
+LIVE_NAMES = {"wan": "Standard", "aligned": "Fixed"}
 LIVE_METHODS = {
     "server": "Stream",
     "shared": "Shared",

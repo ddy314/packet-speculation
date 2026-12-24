@@ -19,7 +19,7 @@ from src.value import decompose, recovery
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "results"
 PRIMARY = ("q25", "smol", "q3", "q8")
-PAIRS = (*PRIMARY, "q14", "olmo", "q8bf")
+PAIRS = (*PRIMARY, "olmo")
 STRESSES = ("stress-base", "stress-hot", "stress-top", "stress-seed")
 TEMPS = (50, 70, 85, 100)
 

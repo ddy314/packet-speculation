@@ -16,7 +16,7 @@ def fixture(tag, folder):
         "pair": pair,
         "n": 32,
         "aligned": (tag == "aligned"),
-        "nf4": (pair == "q14"),
+        "nf4": False,
         "precision": "fp16",
         "horizon": 64,
         "seed": 42796,
@@ -33,7 +33,7 @@ def fixture(tag, folder):
     (folder / "run.json").write_text(json.dumps(info))
     trials, rounds = [], []
     for i, names in enumerate(order(config["modes"], 32, 10924)):
-        key = f"fixture/{i}"
+        key = f"fixture/{skip + i}"
         for j, mode in enumerate(names):
             common = {"mode": mode, "key": key, "index": i, "order": j, "pair": pair}
             issuer = mode == "server"

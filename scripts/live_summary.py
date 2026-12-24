@@ -28,14 +28,7 @@ PANELS = {
         1.0,
         "packet small shared sparse interactive head_retry adaptive server",
     ),
-    "joint": (
-        "q14",
-        224,
-        1.0,
-        "block_hist block block_hist_small sparse_block sparse_block_small shared packet server",
-    ),
-    "sharp": ("q14", 256, 0.7, "block_hist sparse_block shared packet"),
-    "aligned": ("q14", 304, 1.0, "block_hist sparse_block shared server"),
+    "aligned": ("q3", 304, 1.0, "block_hist sparse_block shared server"),
 }
 # Independently transcribed payloads from the wire specification.
 RECORDS = {
@@ -79,7 +72,7 @@ def verify(panel, folder):
         meta["aligned"] != cfg["aligned"]
         or meta["pair"] != pair
         or not (meta["draft_grid"] and meta["native_grid"])
-        or meta["nf4"] != (pair == "q14")
+        or meta["nf4"]
         or cfg["nf4"] != meta["nf4"]
         or cfg["precision"] != meta["precision"]
         or meta["precision"] != "fp16"
@@ -353,57 +346,55 @@ def study(panel, folder, b=B):
 def caches(root):
     out = []
     keys = None
-    for pair in ("q3", "q14"):
-        for aligned in (False, True):
-            data = pd.read_csv(root / (pair + ("-aligned" if aligned else "") + ".csv"))
-            distinct = set(data.key)
-            if keys is None:
-                keys = distinct
-            plan = (0, 4, 2, 3, 1, 4, 0, 3, 2, 1)
-            if (
-                keys != distinct
-                or len(keys) != 16
-                or len(data) != 16 * 60
-                or data.duplicated(["key", "t", "kind"]).any()
-                or data.isna().any().any()
-                or set(data.kind) != {"shape", "suffix"}
-                or not data.tv.between(0, 1).all()
-                or not (data.max(axis=0, numeric_only=True)["tv"] <= 1)
-                or not (
-                    (data.pair == pair)
-                    & (data.aligned == aligned)
-                    & (data.skip == 288)
-                    & (data.nf4 == (pair == "q14"))
-                    & (data.seed == 4192)
-                    & (data.precision == "fp16")
-                ).all()
-                or not np.array_equal(
-                    data["matched"].to_numpy(), np.take(plan, data.call)
+    pair = "q3"
+    for aligned in (False, True):
+        data = pd.read_csv(root / (pair + ("-aligned" if aligned else "") + ".csv"))
+        distinct = set(data.key)
+        if keys is None:
+            keys = distinct
+        plan = (0, 4, 2, 3, 1, 4, 0, 3, 2, 1)
+        if (
+            keys != distinct
+            or len(keys) != 16
+            or len(data) != 16 * 60
+            or data.duplicated(["key", "t", "kind"]).any()
+            or data.isna().any().any()
+            or set(data.kind) != {"shape", "suffix"}
+            or not data.tv.between(0, 1).all()
+            or not (data.max(axis=0, numeric_only=True)["tv"] <= 1)
+            or not (
+                (data.pair == pair)
+                & (data.aligned == aligned)
+                & (data.skip == 288)
+                & (~data.nf4)
+                & (data.seed == 4192)
+                & (data.precision == "fp16")
+            ).all()
+            or not np.array_equal(data["matched"].to_numpy(), np.take(plan, data.call))
+            or not (data.bitwise_same.eq(1) == data.tv.eq(0)).all()
+            or not (
+                data.groupby(["key", "kind"]).t.apply(
+                    lambda q: sorted(q) == list(range(30))
                 )
-                or not (data.bitwise_same.eq(1) == data.tv.eq(0)).all()
-                or not (
-                    data.groupby(["key", "kind"]).t.apply(
-                        lambda q: sorted(q) == list(range(30))
-                    )
-                ).all()
-                or not (data.groupby("key").digest.nunique() == 1).all()
-            ):
-                raise ValueError(f"Incomplete numerical audit {pair}, {aligned}")
-            for kind, g in data.groupby("kind"):
-                out.append(
-                    {
-                        "pair": pair,
-                        "aligned": aligned,
-                        "kind": kind,
-                        "rows": len(g),
-                        "identical": int(g.bitwise_same.sum()),
-                        "mean_tv": g.tv.mean(),
-                        "max_tv": g.tv.max(),
-                        "max_abs": g["max"].max(),
-                        "lead_changes": int(g.leading_flip.sum()),
-                        "draw_changes": int(g.same_coin_change.sum()),
-                    }
-                )
+            ).all()
+            or not (data.groupby("key").digest.nunique() == 1).all()
+        ):
+            raise ValueError(f"Incomplete numerical audit {pair}, {aligned}")
+        for kind, g in data.groupby("kind"):
+            out.append(
+                {
+                    "pair": pair,
+                    "aligned": aligned,
+                    "kind": kind,
+                    "rows": len(g),
+                    "identical": int(g.bitwise_same.sum()),
+                    "mean_tv": g.tv.mean(),
+                    "max_tv": g.tv.max(),
+                    "max_abs": g["max"].max(),
+                    "lead_changes": int(g.leading_flip.sum()),
+                    "draw_changes": int(g.same_coin_change.sum()),
+                }
+            )
     return pd.DataFrame(out), keys
 
 
