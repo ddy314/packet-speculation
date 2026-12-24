@@ -417,7 +417,14 @@ def live(d, out):
         mode = "packet" if panel == "wan" else "block_hist"
         if "server" not in d.modes(panel):
             continue
-        for name in (mode, "server"):
+        shown = (
+            (mode, "server")
+            if panel == "wan"
+            else (mode, "sparse_block", "shared", "server")
+        )
+        if r:
+            r.append(None)
+        for name in shown:
 
             def val(metric, panel=panel, name=name):
                 return d.live.loc[(panel, name, metric)]

@@ -254,7 +254,7 @@ def collect(folder, label):
     for stem, data in [("trials", trials), ("rounds", rounds)]:
         temp = out / (stem + ".partial")
         with temp.open("w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(data[0]))
+            w = csv.DictWriter(f, fieldnames=list(data[0]), lineterminator="\n")
             w.writeheader()
             for r in data:
                 w.writerow(

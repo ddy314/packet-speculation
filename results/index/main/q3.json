@@ -1,0 +1,40 @@
+{
+  "environment": {
+    "accelerate": "1.14.0",
+    "bitsandbytes": "0.50.2",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "numpy": "2.5.3",
+    "pyarrow": "23.0.1",
+    "python": "3.12.12",
+    "tokenizers": "0.22.2",
+    "torch": "2.14.0+cu130",
+    "transformers": "4.57.6",
+    "zstandard": "0.25.0"
+  },
+  "models": [
+    "Qwen3-1.7B",
+    "Qwen3-0.6B"
+  ],
+  "setup": {
+    "batch": 8,
+    "datasets": [
+      "code",
+      "gsm",
+      "chat",
+      "multi"
+    ],
+    "horizon": 128,
+    "label": "main",
+    "max_prompt": 512,
+    "n": 128,
+    "nf4": false,
+    "pair": "q3",
+    "precision": "bf16",
+    "seed": 71832,
+    "skip": 0,
+    "temp": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+  },
+  "vocab": 151936
+}

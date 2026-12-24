@@ -1,0 +1,38 @@
+{
+  "environment": {
+    "accelerate": "1.14.0",
+    "bitsandbytes": "0.50.2",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "numpy": "2.5.3",
+    "pyarrow": "23.0.1",
+    "python": "3.12.12",
+    "tokenizers": "0.22.2",
+    "torch": "2.14.0+cu130",
+    "transformers": "4.57.6",
+    "zstandard": "0.25.0"
+  },
+  "models": [
+    "SmolLM2-1.7B-Instruct",
+    "SmolLM2-135M-Instruct"
+  ],
+  "setup": {
+    "batch": 12,
+    "datasets": [
+      "mbpp",
+      "pref"
+    ],
+    "horizon": 96,
+    "label": "pilot",
+    "max_prompt": 512,
+    "n": 32,
+    "nf4": false,
+    "pair": "smol",
+    "precision": "bf16",
+    "seed": 71832,
+    "skip": 0,
+    "temp": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+  },
+  "vocab": 49152
+}

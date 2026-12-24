@@ -33,6 +33,7 @@ def manuscript():
 def reproducibility():
     out = {}
     for pattern in (
+        ".gitattributes",
         ".gitignore",
         "Makefile",
         "CITATION.cff",

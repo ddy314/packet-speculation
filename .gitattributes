@@ -1,0 +1,7 @@
+*.csv text eol=lf
+*.json text eol=lf
+*.sha256 text eol=lf
+*.sh text eol=lf
+*.parquet binary
+*.pdf binary
+*.png binary
