@@ -296,6 +296,8 @@ def study(panel, folder, b=B):
             {k + "_call": totals[k] / percall for k in ("device", "client", "verify")}
         )
         metrics["tokens_s"] = 1000 * per / totals["decode"]
+        metrics["ttft_request"] = (totals["setup"] + totals["first_emit"]) / n
+        metrics["elapsed_request"] = totals["elapsed"] / n
         metrics["bytes_round"] = (totals["bytes"] - (name != "server") * n) / percall
         metrics["rescue_rate"] = totals["rescue"] / percall
         metrics["requests_rescued"] = w @ s.rescue.gt(0).astype(float).to_numpy() / n

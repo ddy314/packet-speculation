@@ -160,32 +160,38 @@ def check_panel(d, p, label="main"):
         raise ValueError("End marker before termination")
     if not (s["p"][np.arange(s["p"].shape[1])[None, :] < n[:, None]] > 0).all():
         raise ValueError("Impossible target path")
-    # Rebuild the point estimate for each fold from the stored training totals.
+    # Select from the per-prompt costs again, independently of the bootstrap.
     if label == "main":
         task = paths.index.str.split("/").str[0]
         if sorted(pd.Series(task).value_counts()) != [128] * 4:
             raise ValueError("Wrong strata")
-        for family in (TUNED, GRID, "tuned_gumbel"):
-            if family == TUNED:
-                cols = [k for k in paths if k.startswith("joint_wide_counts_")]
-            elif family == GRID:
-                cols = [
-                    k
-                    for k in paths
-                    if k.startswith(("joint_pub128_", "joint_more128_"))
-                ]
-            else:
-                cols = ["gumbel", "gumbel_50", "gumbel_70", "gumbel_85"]
-            held = 0
-            for name in set(task):
-                policy = d.tuning.at[(label, p, family, name), "choice"]
-                losses = paths.loc[task != name, cols].sum()
-                if losses[policy] - losses.min() > 1e-8:
-                    raise ValueError("Selected policy did not minimize training cost")
-                held += paths.loc[task == name, policy].sum()
-            np.testing.assert_allclose(
-                100 * held / n.sum(), d.rate(p, family), atol=2e-9, rtol=0
-            )
+        folds = {
+            name: (paths.loc[task != name], paths.loc[task == name])
+            for name in sorted(set(task))
+        }
+    else:
+        folds = {"instruct": (d.prompts(p), paths)}
+    for family, columns in {
+        TUNED: ("joint_wide_counts_",),
+        GRID: ("joint_pub128_", "joint_more128_"),
+        "tuned_narrow": ("joint_narrow_counts_",),
+        "tuned_joint_all64": ("joint_pub64_", "joint_more64_"),
+        "tuned_gumbel": ("gumbel",),
+        "tuned_small": ("small",),
+    }.items():
+        held = 0
+        for name, (train, test) in folds.items():
+            cols = sorted(k for k in train if k.startswith(columns))
+            if set(cols) - set(test):
+                raise ValueError(f"Missing candidates for {label}/{family}")
+            policy = d.tuning.at[(label, p, family, name), "choice"]
+            losses = train[cols].sum()
+            if losses[policy] - losses.min() > 1e-8:
+                raise ValueError("Selected policy did not minimize training cost")
+            held += test[policy].sum()
+        np.testing.assert_allclose(
+            100 * held / n.sum(), d.rate(p, family, label), atol=2e-9, rtol=0
+        )
     print(
         f"Backward replay {label}/{p} across {len(rows)} paths and {sum(n):,} tokens",
         flush=True,
@@ -247,13 +253,25 @@ def inputs(d):
 
 def transport(d, keys):
     for panel in d.panels:
-        metrics, _, _, unique = study(panel, DATA / "live" / panel, b=10000)
+        metrics, tails, differences, unique = study(
+            panel, DATA / "live" / panel, b=10000
+        )
         if keys & unique:
             raise ValueError("Repeated live prompt")
         keys.update(unique)
-        for label, mode, key, x, lo, hi in metrics:
-            v = d.live.loc[(label, mode, key), ["estimate", "lo", "hi"]]
-            np.testing.assert_allclose([x, lo, hi], v, atol=1e-8, rtol=1e-11)
+        for records, target, dims in (
+            (tails, d.tails, ["panel", "mode"]),
+            (metrics, d.live, ["panel", "mode", "metric"]),
+            (differences, d.live_contrasts, ["panel", "base", "alternative", "metric"]),
+        ):
+            frame = pd.DataFrame(records, columns=[*dims, *target.columns])
+            pd.testing.assert_frame_equal(
+                frame.set_index(dims).sort_index().loc[panel],
+                target.loc[panel],
+                check_dtype=False,
+                atol=1e-8,
+                rtol=1e-11,
+            )
         print(f"Transport {panel} with {len(unique)} distinct prompts")
     if hasattr(d, "cache"):
         frame, unique = caches(DATA / "cache")
@@ -270,7 +288,9 @@ def transport(d, keys):
 
 def verify(d, partial=False, seal=False):
     if not partial and not seal and CHECKS.read_text() != fingerprint():
-        raise ValueError("The set of raw files or their checksums changed")
+        raise ValueError(
+            "Missing or changed input records. In a source checkout, run 'make records'."
+        )
     seen = inputs(d)
     transport(d, seen)
     if not partial:

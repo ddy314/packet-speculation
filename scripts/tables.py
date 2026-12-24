@@ -86,7 +86,6 @@ def main_panel(d, out):
         block = [
             f(d.rate(p, k)) for k in (SHARED, TOKEN, "full", MARKS, JOINT, FULL, SPARSE)
         ]
-        block[4] = bold(block[4])
         removed = (d.rate(p, SHARED) - d.rate(p, JOINT)) / (
             d.rate(p, SHARED) - d.rate(p, FULL)
         )
@@ -97,7 +96,7 @@ def main_panel(d, out):
                 code,
                 f(d.rate(p, "tuned_gumbel")),
                 f(d.rate(p, GRID)),
-                bold(f(d.rate(p, TUNED))),
+                f(d.rate(p, TUNED)),
                 f(diff.estimate, 3),
                 ci(diff, 3),
             ]
@@ -434,6 +433,8 @@ def live(d, out):
                     ci(se, 1),
                     f(tm.estimate, 1),
                     ci(tm, 1),
+                    f(val("ttft_request").estimate, 0),
+                    f(val("elapsed_request").estimate / 1000, 2),
                     f(val("break_even_ms").estimate, 1) if name != "server" else "---",
                 ]
             )
@@ -447,10 +448,12 @@ def live(d, out):
             "95\\% interval",
             "Time",
             "95\\% interval",
+            "First (ms)",
+            "Total (s)",
             r"$R^*$",
         ],
         r,
-        spec="llrrrrr",
+        spec="llrrrrrrr",
     )
 
 

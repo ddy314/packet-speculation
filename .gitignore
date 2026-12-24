@@ -9,9 +9,9 @@ paper/.build/
 .deps/
 .ruff_cache/
 artifacts/run-archive/
-artifacts/选题记录.md
+artifacts/*.md
 artifacts/*.tar.gz
 artifacts/*.part
-artifacts/release.json
 protocols/
 results/**/*.parquet
+!results/tables/prompts/*.parquet

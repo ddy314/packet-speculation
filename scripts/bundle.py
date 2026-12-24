@@ -35,12 +35,13 @@ def reproducibility():
     for pattern in (
         ".gitignore",
         "Makefile",
+        "CITATION.cff",
         "README.md",
         "README.zh-CN.md",
         "requirements*.txt",
         "config/*.json",
-        "protocols/*.md",
         "docs/*.md",
+        "docs/exchange.png",
         "native/*.cpp",
         "native/*.sh",
         "scripts/*.py",
@@ -60,6 +61,7 @@ def reproducibility():
         "paper/iclr/*.bst",
         "paper/iclr/*.sty",
         "artifacts/paper.pdf",
+        "artifacts/iclr-preview.pdf",
     ):
         for p in sorted(ROOT.glob(pattern)):
             out["packet-speculation/" + p.relative_to(ROOT).as_posix()] = p
@@ -68,6 +70,7 @@ def reproducibility():
         "README.zh-CN.md",
         "results/checksums.sha256",
         "artifacts/paper.pdf",
+        "artifacts/iclr-preview.pdf",
         "scripts/verify.py",
     )
     for key in required:
@@ -85,17 +88,14 @@ def archive(name, members):
     target = DEST / (name + ".tar.gz")
     tmp = target.with_suffix(".part")
     with tmp.open("wb") as stream:
-        with gzip.GzipFile(
-            filename="", fileobj=stream, mode="wb", mtime=EPOCH, compresslevel=4
-        ) as gz, tarfile.open(
-            fileobj=gz, mode="w|", format=tarfile.USTAR_FORMAT
-        ) as tar:
+        with (
+            gzip.GzipFile(
+                filename="", fileobj=stream, mode="wb", mtime=EPOCH, compresslevel=4
+            ) as gz,
+            tarfile.open(fileobj=gz, mode="w|", format=tarfile.USTAR_FORMAT) as tar,
+        ):
             for key, p in sorted(members.items()):
-                if (
-                    p.is_symlink()
-                    or not p.is_file()
-                    or ROOT not in p.resolve().parents
-                ):
+                if p.is_symlink() or not p.is_file() or ROOT not in p.resolve().parents:
                     raise ValueError(f"Unexpected input {p}")
                 info = tarfile.TarInfo(key)
                 info.mode = 0o755 if key.endswith(".sh") else 0o644

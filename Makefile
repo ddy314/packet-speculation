@@ -10,10 +10,11 @@ export FORCE_SOURCE_DATE := 1
 export TZ := UTC
 export MPLBACKEND := Agg
 
-.PHONY: help native test test-models audit verify analysis figures paper preview reproduce release demo
+.PHONY: help native test test-models audit verify analysis figures paper preview reproduce release demo records
 
 help:
-	@printf '%s\n' 'make verify       check the compact records and manuscript quantities' \
+	@printf '%s\n' 'make records      fetch and verify the release data for a source checkout' \
+	'make verify       check the compact records and manuscript quantities' \
 	'make reproduce    re-estimate tables and figures on CPU and build the PDF' \
 	'make paper        build from the supplied figure and table files' \
 	'make demo         run a complete exchange with no model weights' \
@@ -41,6 +42,9 @@ audit: native
 	$(PYTHON) scripts/validate_wire.py --workers $(JOBS) --output tmp/audit/wire.json
 	$(PYTHON) scripts/validate_wire.py --workers $(JOBS) --joint --output tmp/audit/joint.json
 	for name in exact iterations tree wire joint; do cmp "results/audit/$$name.json" "tmp/audit/$$name.json" || exit 1; done
+
+records:
+	$(PYTHON) scripts/records.py
 
 verify:
 	$(PYTHON) scripts/verify.py
@@ -75,4 +79,5 @@ reproduce:
 release:
 	$(MAKE) verify
 	$(MAKE) paper
+	$(MAKE) preview
 	$(PYTHON) scripts/bundle.py

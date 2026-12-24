@@ -10,6 +10,10 @@ for spec in q25:16 smol:12; do
     "$py" scripts/generate.py "$pair" pilot mbpp pref --n 32 --horizon 96 --batch "${spec#*:}"
     "$py" scripts/score.py "$pair" pilot
     "$py" scripts/provenance.py pilot "$pair"
+    "$py" scripts/adapt.py "$pair" pilot sign=0.1 sign=0.3 sign=1 reject=0.3 \
+        teacher=0.3 output=0.3 fixed=0 --name screen
+    "$py" scripts/adapt.py "$pair" pilot centered=0.1 centered=0.3 sign=0.1 sign=0.3 \
+        reject=0.1 output=0.1 teacher=0.1 fixed=0 --start 0.25 --lanes 16 --name screen2
 done
 "$py" scripts/develop.py
 for spec in q25:24 smol:10 q3:8 q8:4; do

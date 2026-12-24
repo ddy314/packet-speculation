@@ -91,8 +91,11 @@ def test_complete_and_broken_panel(tmp_path, panel):
     )
     mic = {(r[1], r[2]): r[3] for r in rows}
     assert mic["shared", "bytes_100"] == 2100
+    assert mic["shared", "ttft_request"] == 6
+    assert mic["shared", "elapsed_request"] == 7
     if panel == "wan":
         assert mic["interactive", "bytes_100"] == 100 * (118 + 1 + 75 / 32)
+        assert mic["interactive", "elapsed_request"] == 7 + 75 / 32
         assert mic["server", "bytes_100"] == 300
     r = pd.read_csv(tmp_path / "rounds.csv")
     r.loc[0, "up"] = 200

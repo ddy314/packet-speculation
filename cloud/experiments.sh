@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 export PYTHONPATH=. OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1
 py="${PYTHON:-python3}"
 session="${1:?Pass an existing Colab session name}"
-task="${2:?Select paths, checks, or live}"
+task="${2:?Select prepare, paths, checks, or live}"
 paths() {
     "$py" -u cloud/client.py --session "$session" "$@"
 }
@@ -22,6 +22,17 @@ live() {
     "$py" -u scripts/live.py "$pair" "$label" --session "$session" "$@"
 }
 case "$task" in
+    prepare)
+        mkdir -p tmp/cloud
+        tar -czf tmp/cloud/source.tar.gz config/*.json scripts/*.py src/*.py \
+            native/*.sh native/*.cpp cloud/*.py cloud/setup.sh
+        colab upload -s "$session" tmp/cloud/source.tar.gz /content/packet-source.tar.gz
+        colab ssh -s "$session" -- 'set -e
+            mkdir -p /content/packet
+            cd /content/packet
+            tar -xzf /content/packet-source.tar.gz
+            bash cloud/setup.sh Qwen3-0.6B Qwen3-1.7B Qwen3-14B OLMo-2-0425-1B-Instruct OLMo-2-1124-7B-Instruct' </dev/null
+        ;;
     paths)
         common=(code gsm chat multi --n 128 --precision fp16 --nf4)
         paths q14 main "${common[@]}" --batch 4 --chunk 16
@@ -52,7 +63,7 @@ case "$task" in
             --modes block_hist sparse_block shared server
         ;;
     *)
-        printf 'Expected paths, checks, or live\n' >&2
+        printf 'Expected prepare, paths, checks, or live\n' >&2
         exit 2
         ;;
 esac
