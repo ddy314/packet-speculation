@@ -1,0 +1,362 @@
+\section{From a local coupling to a full generation}
+\label{app:survival}
+
+\subsection{What the target path conditions on}
+\label{app:condition}
+
+All sequence statements use causal target conditionals and fresh random
+tapes across positions and calls. A draft may depend on past committed
+text and on previous exchanges. During a call it produces a path from
+its autoregressive conditionals, using fresh coins. The target model
+scores only this path. The proof is easiest if every output string is
+conceptually completed with fresh target draws. The exactness invariant
+in Theorem~\ref{thm:block} implies that the probability of a particular
+completion and a nonempty result is $s$ times that completion's target
+probability. Thus after extending a prefix, the remaining target text
+contributes the same factor in every branch. This proves the conditional
+transitions in \eqref{eq:propagate}. The token protocol is the special
+case in which each child that is reached has weight one. When comparing
+fixed methods by a path recursion, we take $q$ to be a function of the
+committed text, so all histories with the same text have the same $q$.
+The feedback experiment instead tracks the state along each history.
+
+\subsection{Survival within a block}
+
+Fix a target suffix of positive probability and write $r_i=q_i/p_i$
+at its first label $i$. Let $U_s(y_{1:j})$ denote the conditional
+probability of extending through these $j$ labels in a full-information
+invocation of weight $s>0$, given that it is nonempty and the completed
+target path has these labels. Set
+$H_y(s)=sU_s(y)$, $H_y(0)=0$ and $H_{\varnothing}(s)=s$.
+By \eqref{eq:propagate} with $f_s=0$, for suffix $v$ we have
+\[
+ H_{iv}(s)=r_i H_v(\min(1,s/r_i)).
+\]
+A zero $r_i$ gives zero. Induction gives
+\begin{equation}
+ H_y(s)=\min\left\{s,\min_{1\le k\le |y|}
+ \prod_{t=1}^k r_{y_t}\right\},
+ \label{eq:H}
+\end{equation}
+where each ratio uses its own prefix. This proves \eqref{eq:prefix_min}.
+It also follows directly from the recursion that the full verifier
+accepts a proposed prefix of length $j$ with conditional probability
+$s_{X_{1:j}}$ given that draft prefix, with weights updated as in
+\eqref{eq:credit}. At the end of a run of matches, the conditional law
+for a correction is proportional to $\pos{s p_i-q_i}$. These are the
+prefix probabilities and correction law of \citet{sun2025block}.
+
+For an arbitrary valid verifier that emits a matched prefix and one
+additional token before an exact restart, surviving to depth $k$ requires
+the first $k$ proposals to equal the output. The probability of that
+particular joint prefix is at most its draft probability. On the
+complementary event the call has ended by output position $k$. After
+any such termination the rest of the path follows fresh target
+conditionals. This implies that conditional on the first $k$ output
+tokens the complementary event is independent of later output tokens.
+The same holds for survival. Dividing the joint prefix bound by the
+target prefix probability and minimizing over $k\le j$ yields
+\eqref{eq:prefix_min} as an upper bound.
+
+For the lower comparison, $a_s-M_s$ is nondecreasing in $s$ and
+$1-M_s$ is nonincreasing. Thus $f_s\le f_1$ for every fixed packet
+choice, with degenerate cases settled directly by the rule.
+Also $c_i(s)/(sp_i)\ge c_i/p_i\ge g_i/p_i$. By \eqref{eq:propagate}
+the total continuation probability at each visited slot is at least
+the token switch probability with the same packet at that slot.
+Multiplying these lower bounds proves the position-wise comparison
+in Theorem~\ref{thm:block}. The comparison does not give the token
+protocol extra packets when it skips a position.
+
+\lead{A quantitative loss bound.}
+Replace full-information slots by bounded ones in order from the
+first slot. In a hybrid where the later slots are still full,
+exhaustion at the current slot replaces $q_i H_v(s_i)$ by
+$g_i H_v(s)$ in the unnormalized survival mass for label $i$,
+apart from the target probability of $v$. The difference is
+nonnegative by \eqref{eq:H} and $g_i\le c_i$. Since $H_v$ is
+nondecreasing, one-Lipschitz and at most its argument, it is bounded by
+\begin{align*}
+ q_i H_v(s_i)-g_i H_v(s)
+ &\le s(q_i-g_i)+q_i\pos{s_i-s}\\
+ &\le s\big(q_i-g_i+\pos{p_i-q_i}\big).
+\end{align*}
+For $q_i=0$ use zero on the left. Integrate over the suffix, sum over
+the label and divide by $s$. The cost of an exhaustion is at most
+$1-\sum_i g_i+\delta\le3\delta$. The probability of reaching the
+current node, including its previous branch history, supplies a
+subprobability measure over prefixes. Given each such prefix,
+$f_s\le f_1\le(1-\delta)^m$. Maximizing
+$\delta(1-\delta)^m$ and summing the hybrid differences proves
+\eqref{eq:block_bound}. Conditioning on the count proves the random
+version. This is an unconditional bound on one block. A small
+conditional probability of a particular emitted word can amplify
+its individual contribution.
+
+\subsection{Saving a packet and starting later}
+\label{app:order}
+
+For the token protocol use widths $k_1\ge\cdots\ge k_b$.
+Choose heads starting at the smallest width. At a larger width
+retain the next smaller packet's head and probe counts as lower bounds,
+minimizing \eqref{eq:tail} subject to them. More head entries can
+only decrease \eqref{eq:miss}, since the derivative of
+$(a-M)/(1-M)$ with respect to $M$ is nonpositive. More probes can
+only decrease the miss probability. The same assertion holds for the
+count scheme. Under a common Poisson process the selected time and
+count are nondecreasing in capacity. Hence the available diagonal
+at any position is nondecreasing in the remaining reserve.
+
+Condition on a fixed target path and assign a uniform number to each
+position. With a positive reserve, continue for free up to threshold
+$w_i/p_i$, continue and spend up to $d_i/p_i$, and otherwise end the
+call. With no reserve use $g_i/p_i$ as the only threshold. If one
+state has at least as much reserve as another, its continuation
+threshold is at least as large. After a joint continuation its reserve
+is still at least as large. The same induction applies when raising the
+free threshold, since $w_i\le g_i$. This proves that
+\eqref{eq:time} weakly improves survival over an independent coin.
+
+A fresh token call starting later on the path cannot finish earlier
+under these same uniforms. If the earlier call reaches the later start,
+it has weakly fewer remaining slots and packets. Its last free bonus,
+if any, is also consumed by the later call if the latter reaches that
+position. Iterating the ordering over calls shows that raising the
+free threshold cannot increase the number of calls. This argument
+also shows that the full-information block verifier cannot require
+more calls than tokenwise maximal verification on a fixed path.
+At any start its within-block survival dominates the tokenwise
+product, and the reference token call is monotone in its start.
+We do not use start monotonicity for an arbitrary block verifier.
+
+\subsection{A bounded list without a public race}
+\label{app:balanced}
+
+For clients with independent coins, use an independent ordinary test
+$A$ and the $m$ envelope trials of Section~\ref{sec:head}. If $A$ fails,
+use the first hit or, when all miss, the first miss. If $A$ holds,
+keep $X$ unless $X$ is in the tail and the first trial is the only hit.
+In that event use its token. A miss has the common law restricted to
+the tail, normalized by $a-M$. A rejection and $m$ misses send mass
+$\delta\rho^m$ from the desired excess law into this common law.
+The exceptional acceptance sends back exactly
+\[
+ (a-M)(1-\rho)\rho^{m-1}=\delta\rho^m .
+\]
+It follows that the target marginal is exact. The diagonal is $c_i$
+on the head and, for $\delta>0$, equals
+\begin{equation}
+ c_i\left[1-(1-\rho)\rho^{m-1}
+ \left(1-\frac{|p_i-q_i|}{\delta}\right)\right]
+ \label{eq:balanced}
+\end{equation}
+on the tail. Indeed a flip can return to the same label in proportion
+to its target excess, and a failed correction can match a draft
+excess. The loss is at most $\delta\rho^m$. With no head and only
+$X$ plus $m$ independent target draws allowed, the example in
+Theorem~\ref{thm:list} forces this loss in the worst case. Identical
+laws and empty tails are handled by the direct rule. The experiment
+allocates three records at every position, including the chosen head.
+
+\subsection{Finite bits and exact mean laws}
+\label{app:rounding}
+
+The following stability fact also allows a randomized grid on the
+client. Take any two pairs of conditional trees, with every corresponding
+target row at distance at most $u$ in total variation and every draft row
+at distance at most $v$. Their full block survival probabilities at depth
+$j$ differ by at most $j(u+v)$.
+
+To see this, write $P_{a:b},Q_{a:b}$ for products of conditionals
+along a path $y$, including the conditioning on the prefix before $a$.
+By \eqref{eq:H} the total mass of extending through this particular
+path of length $j$ is
+\begin{equation}
+ B(y)=\min_{0\le k\le j} Q_{1:k}P_{k+1:j}.
+ \label{eq:minmass}
+\end{equation}
+This formula also assigns zero to all impossible paths. Change the
+target rows at depth $t$ alone. For each $y$, the minimum over $k<t$
+has the form $b(y)p_t(y_t)$, where
+$b(y)\le P_{1:t-1}P_{t+1:j}$ by the term $k=0$. The remaining
+minimum is independent of the changed row. The positive change in
+$B(y)$ is bounded by $b(y)$ times the positive change in that
+coordinate. Summing over suffixes, labels and prefixes gives at most
+$u$. Reversing the comparison bounds the negative change. For a draft
+row use the terms $k\ge t$ and majorize the coefficient by
+$Q_{1:t-1}Q_{t+1:j}$ using $k=j$. Telescoping over depths gives the
+claim. Consequently
+\begin{equation}
+ |A_L(p,q)-A_L(p',q')|\le L(L+1)(u+v)/2 .
+ \label{eq:stable}
+\end{equation}
+
+For a probability vector $p$ with cumulative sums $F_i$, $F_0=0$, set
+\begin{equation}
+ D\widehat p_i =
+ \lfloor DF_i+U\rfloor-\lfloor DF_{i-1}+U\rfloor ,
+ \quad U\sim{\rm Unif}[0,1).
+ \label{eq:round}
+\end{equation}
+The integer masses are nonnegative and sum to $D$. Each probability
+has mean $p_i$ and error less than $1/D$. Hence $u\le V/(2D)$.
+Conceptually draw independent shifts for the whole tree of a call
+before drafting. Only rows along the proposed path are needed. Given
+these shifts the output, completed by the same rounded target kernels,
+is exact for that tree. Averaging over shifts gives the original target
+path law since the shifts at distinct prefixes are independent.
+After an early restart one can replace the hypothetical continuation by
+fresh original-law draws. Indeed the decision to stop with a correction
+at a prefix may depend on deeper rows of the \emph{proposed} path.
+Its correction differs from that proposed token, so the descendant
+rows of the \emph{corrected} prefix are independent of this decision.
+A bonus also has no inspected descendants. Iterating gives the original
+law throughout. This argument requires causally defined kernels.
+It does not require manufacturing identical model logits on different
+hardware. Independent application to the draft preserves its marginal
+path law as well.
+
+\begin{proof}[Proof of Corollary~\ref{cor:blockbits}]
+For the lower bound let every target row after the first assign all
+mass to one token, and every draft row there assign all mass to another
+one. The extra proposed symbols and probabilities are fixed. At most
+one proposal can be reused and the optimum equals $a$. The first
+output coordinate must have the correct marginal, and its diagonal
+is at least the expected reuse. Apply Theorem~\ref{thm:lower}.
+
+For the upper bound round only the target as in \eqref{eq:round}.
+At each depth send its integer mass at the proposed symbol, the
+shared token and a separate histogram of the type used in
+Appendix~\ref{app:lower}. Include a sampled bonus. Conditional on the
+selection pattern in the $mV$ public points, let the client use one
+trial per selected point. Each trial returns $\bot$ with probability
+$1-s$, or otherwise tests $sU_j\ge q_{I_j}$ using the selected
+height. A successful draw has distribution proportional to
+\eqref{eq:ticket}, with $\widehat p$ in place of $p$. Switch to the
+shared branch on overflow or exhaustion. With
+$\widehat\delta=\tv(\widehat p,q)$ the miss probability is bounded by
+\[
+ (1-(1-a_s)/V)^{mV}+e^{-m/3}
+ \ \le\ e^{-m\widehat\delta}+e^{-m/3}.
+\]
+The first term accounts for no hit prior to imposing the cap, since
+$a_s\le 1-\widehat\delta$. The hybrid bound of
+Appendix~\ref{app:survival} and \eqref{eq:hist} give at most
+$12j/(em)$ lost survival probability at depth $j$. Summing over
+depths and using \eqref{eq:stable} bounds the total loss by
+\[
+ \frac{L(L+1)}{2}\left(\frac{V}{2D}+\frac{12}{em}\right).
+\]
+Take $D=\lceil VL(L+1)/\eps\rceil$ and
+$m=\lceil 6L(L+1)/\eps\rceil$. There are $L$ histograms with capacity
+$2m$, $L$ integer masses and $L+1$ symbols. For fixed $L$ this has the
+claimed bit cost by the same binomial estimate as in
+\eqref{eq:hist}. Exactness follows from the independent rounding
+argument and Theorem~\ref{thm:block}.
+\end{proof}
+
+\subsection{Verifying the two-call example}
+\label{app:example}
+
+For the standard rule the first call ends with a fair fifth symbol.
+If that symbol is $A$, overlap at six is $1/2+d$. If it is $B$, overlap
+is $2d$. The identical rows at seven and eight preserve this overlap.
+At nine the probability of reaching the fourth match, conditional on
+symbol five, is the sum over $x,z$ at positions six and nine of
+\[
+ \min\big\{p_6(x)p_9(z),\,q_6(x)p_9(z),\,q_6(x)q_9(z)\big\}.
+\]
+For $0<d\le 1/32$ it equals $3d/2+d^2$ given $A$ and $d+2d^2$
+given $B$. For the alternative, overlap at five is $1/2+d$.
+The two-step matched mass at five and six is $1/2$ on the branch
+where symbol five is $A$ and $2d^2$ on the other branch. Positions
+seven and eight preserve these masses. It follows that the expected
+token advantage of the alternative after two calls is
+$(1-d)(1-18d)/4$. The example uses only positive probabilities, with
+no early end marker. To specify finite texts one may append a forced
+end after the tenth position.
+
+The monotonicity step following Equation~(24) in Appendix~B.2 of
+\citet{sun2025block} uses an acceptance probability conditional on a
+draft prefix for a quantity conditional on an emitted path. The two
+probabilities need not agree. Take the path with $A$ at positions five
+and six. From length four, the probability of reaching length nine in
+one call given that path is one, since the product of the ratios at
+five and six equals one. From length five, the same probability is
+$1/[2(1-d)]$. It drops when moving the starting position forward.
+The counterexample also gives a strict comparison of \emph{unconditional}
+means, without relying on that proof step.
+
+For the horizon of nine, after the standard first call the second call
+either ends at six or reaches nine or beyond. From six a fresh call
+always reaches nine. The expected cost is
+$2+1-(1/4+3d/2)$. For the alternative, the second call reaches five,
+six or nine. Stopping exactly at five requires a correction
+to $B$, the only target surplus there. The probability of extending
+from five through eight is then $2d$. From six the cost is one.
+The expected total is
+\[
+ 2+(1/2-d)(2-2d)+d-2d^2=3-2d .
+\]
+The released rational check independently enumerates every draft path,
+the last successful acceptance test and the normalized residual in
+Algorithm~2 of \citet{sun2025block}. It compares the complete distribution
+of one-call outputs against \eqref{eq:minmass} followed by the stopping
+formula in Theorem~\ref{thm:global}, including both possible second-call
+starts. It also checks \eqref{eq:regret} at every reachable start for
+horizons three through ten.
+
+\subsection{An oracle for a fixed number of calls}
+\label{app:oracle}
+
+A small linear program gives another way to see why the objectives
+differ. At a fixed prefix $h$, let $Q_h(y)$ be its draft path
+probability. Write $b_y$ for matched mass. The set of achievable
+one-call prefix probabilities with full tree information is exactly
+\begin{align}
+ b_\varnothing&=1,\qquad 0\le b_{yi}\le Q_h(yi),\nonumber\\
+ b_{yi}&\le b_y p(i\mid hy),\qquad |yi|\le L .
+ \label{eq:poly}
+\end{align}
+Necessity follows from the proposal law and the stopping formula used
+in Theorem~\ref{thm:global}. For sufficiency use the backwards recursion
+of Section~\ref{sec:joint} with $s_y=b_y/Q_h(y)$ at each proposed
+node of positive draft mass. On an empty child use the measure
+\[
+ (1-s_y)\ \text{at }\bot,\qquad
+ s_y p(i\mid hy)-q(i\mid hy)s_{yi}\ \text{at }i ,
+\]
+normalized by its sum. Set the second term of the difference to zero
+when $q(i\mid hy)=0$. These masses are nonnegative by \eqref{eq:poly}.
+Their sum equals the probability of an empty child. Induction gives
+the required target distribution and extension mass $b_y$.
+The extra token may coincide with the unused next draft, as allowed
+in the prefix-plus-one definition. The linear program is an
+information-rich oracle. Implementing a given solution only requires
+the local vector of planned child weights at each visited node.
+
+Let $V_m(h)$ denote the largest expected length after $m$ further
+calls, with no truncation in these calls, and put $V_0=0$. For any
+function $F$ write $PF(h)=\sum_i p(i\mid h) F(hi)$. Using the stopping
+formula yields
+\begin{align*}
+ V_m(h)&=1+PV_{m-1}(h)\\
+ &\enspace+\max_{b\text{ in }\eqref{eq:poly}}
+ \sum_{1\le |y|\le L}b_y
+ \big(1+PV_{m-1}(hy)-V_{m-1}(hy)\big).
+\end{align*}
+For one call all coefficients are one. For more calls some are
+negative. For Proposition~\ref{prop:reversal}, condition on the
+first call ending after $k+1$ symbols. For $k<4$ the emitted
+symbols have no effect on any later conditional law. For $k=4$ the
+fifth symbol affects the next row, but it is a fair coin given
+four matches. Indeed the stopping mass at $yi$, $|y|=4$, is
+$b_y p(i\mid y)=b_y/2$. Thus a verifier cannot favor one fifth
+symbol by selecting which first calls reach the bonus.
+Full verification maximizes the expected length of the remaining
+call. For $k=0$ through $4$ the conditional upper bounds on the
+total length are
+$5.51$, $6.0102$, $6.5104$, $7.0106$ and $6.80765$. The alternative
+attains the maximum. By comparison, for a fixed length the coefficients
+in \eqref{eq:regret} are all nonnegative. A single coordinate-wise
+maximum then suffices.

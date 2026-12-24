@@ -1,0 +1,5 @@
+pair,aligned,kind,rows,identical,mean_tv,max_tv,max_abs,lead_changes,draw_changes
+q3,False,shape,480,0,0.0011331745612537,0.01286597392373,0.012865301785146,0,6
+q3,False,suffix,480,480,0,0,0,0,0
+q3,True,shape,480,480,0,0,0,0,0
+q3,True,suffix,480,480,0,0,0,0,0

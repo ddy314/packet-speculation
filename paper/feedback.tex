@@ -1,0 +1,146 @@
+\section{Local edits and feedback}
+\label{app:feedback}
+
+\subsection{Accounting for a saved packet}
+
+Fix an emitted path including its last position. Number slots from zero
+and let $u$ count previously spent packets in a call. Let $F_t$ be the
+expected baseline cost of a new call starting at $t$, including its own
+unit cost. Let $V_{tju}$ be the expected \emph{further} cost at slot
+$j$ of an already paid call at that position. All values vanish past the
+horizon, and
+\[
+ F_t=1+V_{t,0,0},\qquad V_{t,L,u}=F_{t+1}.
+\]
+The last equality consumes a free bonus. Put $u^+=\min(u+1,b)$ for a
+reserve of $b$ packets. The two savings from matching are
+\begin{align*}
+ K_{tju}&=F_{t+1}-V_{t+1,j+1,u},\\
+ J_{tju}&=F_{t+1}-V_{t+1,j+1,u^+}.
+\end{align*}
+If $D,W$ are conditional match and free-match probabilities, respectively,
+then
+\begin{equation}
+ V_{tju}=F_{t+1}-D J_{tju}-W(K_{tju}-J_{tju}).
+ \label{eq:bellman}
+\end{equation}
+After the reserve is exhausted both advantages agree. The coupling
+in Appendix~\ref{app:order} gives $J\le K$. Continuing an already paid
+call consumes at least one token, after which a fresh start cannot
+be more expensive than a fresh start now. This gives $J\ge0$.
+A fresh invocation now has at least as much reserve and space as
+any continuation, for a price of one. Thus $K\le1$.
+
+On visits by an edited policy the local advantage is
+\begin{equation}
+ (D^1-D^0)J+(W^1-W^0)(K-J).
+ \label{eq:adv}
+\end{equation}
+Subtract the baseline recursion from the cost of using the edited
+transition followed by baseline continuation. The difference, with
+sign chosen for savings, is \eqref{eq:adv}. Summing over visits and
+taking expectations telescopes the baseline value terms. The first
+remaining term is the cost at the initial position. The last vanishes
+because the horizon is finite. This proves \eqref{eq:edit} when $b=0$,
+since then $K=J=\Gamma^0$. For an adaptive controller summing
+\eqref{eq:adv} on simulated visits is an unbiased estimator of the
+change in calls conditional on the emitted path and averaged over
+controller randomness. It replaces random transition outcomes by
+their known conditional means. No full-target signal in this
+evaluation is supplied to the deployed controller.
+
+\subsection{What can be learned from the sign?}
+
+For a fixed $Q=(1/2,1/2)$, let the first target probability take
+values $3/8,3/4$ with probabilities $2/3,1/3$. In a second experiment
+reflect both target probabilities. Under a maximal coupling, both
+experiments give diagonal masses $5/12$ and off-diagonal masses
+$1/12$. Yet the expected slopes of $\tv(p,Q)$ in the direction
+$(1,-1)$ are $1/3$ and $-1/3$. Thus no function of the proposal and
+emitted label at this mixture is an unbiased slope estimate for every
+target. This is a one-observation statement. Changing the mixture,
+incorporating further fields of a packet or making additional queries
+changes the information available to a learner.
+
+\subsection{A bound for delayed mixtures}
+
+Assume positive initial weights, with the uniform choice for the bound
+below. Experts can change with the prefix but their distributions
+and the target row must be fixed before the current proposal. At each
+reached token proposal $t$, let $Q_t=\sum_k w_{tk}r_{tk}$ with
+$X_t\sim Q_t$. Keep the weights fixed for the current call. For
+$\gamma>0$ use the implicit-exploration estimate
+\begin{equation}
+ \widehat g_{tk}
+ =\frac{b_{X_t}r_{tk,X_t}}{Q_{t,X_t}+\gamma r_{tk,X_t}},
+ \label{eq:ix}
+\end{equation}
+using zero for a zero numerator. At each call boundary update
+proportionally to $w_k\exp(-\eta\sum_{t\ {\rm in\ call}}\widehat
+g_{tk})$. Define
+\[
+ D_t=\sum_{i:Q_{ti}>p_{ti}}\frac{\sum_k w_{tk}r_{tk,i}^2}{Q_{ti}}
+ \le\sum_i\max_k r_{tk,i}\le K .
+\]
+
+\begin{theorem}[Visited-prefix alignment]\label{thm:learn}
+For a bounded number of reached proposals in calls of length at most
+$L$, put $\ell_t(w)=\tv(p_t,\sum_k w_k r_{tk})$. Then
+\begin{align}
+ &\E\!\left[\sum_t\ell_t(w_t)-\min_{w}\sum_t\ell_t(w)\right]\nonumber\\
+ &\quad\le \frac{\ln K}{\eta}+\frac{\ln K}{\gamma}
+ +\left(\frac{\eta L}{2}+\gamma\right)\E\sum_t D_t .
+ \label{eq:learn}
+\end{align}
+The comparator is the best fixed mixture in the simplex evaluated
+on this realized set of visits. Its own path can differ.
+\end{theorem}
+\begin{proof}
+Expose each reached proposal before proceeding to the next slot.
+Unrevealed suffixes can be generated lazily. This gives a filtration
+in which reaching the next slot and its row laws are predictable,
+even though a physical client proposes the whole block at once.
+Use zero estimates and losses after stopping. Write $\E_t$ for
+conditional expectation immediately before a proposal, and $g_t$ for
+the subgradient in \eqref{eq:sign}. Direct substitution gives
+\begin{align*}
+ \langle w_t,g_t-\E_t\widehat g_t\rangle&\le\gamma D_t,\\
+ \E_t\sum_k w_{tk}\widehat g_{tk}^2&\le D_t .
+\end{align*}
+Indeed each difference term contains the factor
+$\gamma r_{tk,i}/(Q_{ti}+\gamma r_{tk,i})$, and the squared
+estimate is bounded using just $Q_{ti}$ in the denominator.
+
+For a call let $z$ sum its estimates. Applying
+$e^{-x}\le1-x+x^2/2$ to nonnegative $x$ and telescoping log total
+weights bounds estimated regret against \emph{every} fixed mixture $w$
+simultaneously by
+\[
+ \ln(K)/\eta+(\eta/2)\sum_{\rm calls}\sum_k w_{tk}z_k^2 .
+\]
+Cauchy--Schwarz bounds each $z_k^2$ by $L$ times the sum of the
+squared per-slot estimates. To handle the random hindsight comparator,
+use the exponential argument of implicit exploration
+\citep{neu2015explore}. For $x\ge0$, $\exp(x/(1+x))\le1+x$.
+Thus $\E_t\exp(\gamma\widehat g_{tk})\le
+1+\gamma g_{tk}\le\exp(\gamma g_{tk})$.
+By iterated conditioning, a sum over $K$ experts and Jensen's
+inequality,
+\[
+ \E\max_k\sum_t(\widehat g_{tk}-g_{tk})\le \ln(K)/\gamma .
+\]
+This also bounds the term for any random convex combination.
+Finally use $\ell_t(w_t)-\ell_t(w)\le\langle w_t-w,g_t\rangle$
+and combine the three bounds.
+\end{proof}
+
+With $N$ proposals as a deterministic upper bound one can balance
+the terms using $\sum_t D_t\le KN$ to get
+$O(\sqrt{LKN\ln K})$. Other priors replace the first $\ln K$ by
+the maximum initial log inverse weight. The centered two-expert
+estimate in the experiments replaces \eqref{eq:ix} by
+$(b_X-1/2)(r_{1X}-r_{0X})/Q_X$. It is unbiased because the difference
+sums to zero. Its negative values and lack of smoothing put it outside
+Theorem~\ref{thm:learn}. We also clip the implemented log odds at
+$\pm30$ for numerical safety. The theorem concerns the displayed
+unclipped update.

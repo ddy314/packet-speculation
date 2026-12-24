@@ -1,0 +1,40 @@
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Q3 rollback and scoring order.} Counts refer to
+480 conditional distributions per row. Tail changes the uncommitted
+suffix. Step compares block scoring with one-token generation on
+the same committed text. Identical counts bitwise-equal probability
+vectors. Lead and Draw count changes to the leading token and to
+a sample made with the same inverse-CDF uniform.}
+\label{tab:cache}
+\reporttable{cache}
+\end{table}
+
+For Table~\ref{tab:cache} first generate a reference sequence by
+single steps. Start two more caches from the same prompt. Force
+match lengths $0,4,2,3,1,4,0,3,2,1$, in that order. For a test
+of length $k$, keep the first $k$ reference proposals in both
+blocks. Add one or thirteen modulo the vocabulary size to the
+remaining IDs in the two copies. Inspect all $k+1$ target rows
+through the first disagreement or bonus. Then commit the same
+$k$ reference tokens and the next reference token to each cache,
+so that an error from a prior rollback can affect later checks.
+Each prompt gives 30 rows. Twenty have differing current suffixes.
+The ten rows from fully matched blocks test the accumulated cache
+history with identical current inputs.
+
+All comparisons use the normalized binary64 softmax before the
+random grid shift. Each scoring layout has its own reference path.
+An identical leading token leaves the rest of the distribution
+untested. A changed draw under a fixed uniform is sensitive to the
+token ordering and need not occur at the total variation rate.
+We therefore report both the distribution distances and the
+two token diagnostics.
+
+Changing the suffix left all 480 rows bitwise identical in each
+layout. Standard block scoring nevertheless differed from single
+steps in every row. Mean total variation was 0.00113 and the
+maximum was 0.01287. The leading token never changed, yet six
+of the 480 inverse-CDF samples changed. With the fixed layout,
+all 480 block rows equaled their single-step references bit for
+bit. The checks cover these inputs and kernels only.

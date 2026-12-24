@@ -1,0 +1,40 @@
+% Two-column research preprint.
+\RequirePackage{fix-cm}
+\documentclass[10pt,twocolumn]{article}
+\usepackage[T1]{fontenc}
+\usepackage[ttscale=0.86]{libertine}
+\usepackage[letterpaper,margin=0.68in,columnsep=0.25in]{geometry}
+\usepackage{microtype,caption,titlesec,flushend}
+\usepackage[numbers,sort&compress]{natbib}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0.2em}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\bibsep}{2pt plus 0.5pt}
+\captionsetup{font=small,labelfont=bf,justification=justified,singlelinecheck=false,skip=4pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.55em}{}
+\titlespacing*{\section}{0pt}{9pt plus 2pt minus 1pt}{3.5pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{6.5pt plus 1.5pt minus 1pt}{2.5pt plus 0.5pt}
+\title{\vspace{-1.6em}\fontsize{21}{24}\selectfont\bfseries How Much Must a Speculative Verifier Send?}
+\author{\normalsize\bfseries Daoyu Dong\\[-1pt]\small University of Electronic Science and Technology of China}
+\date{}
+\newcommand{\bibfile}{plainnat}
+\usepackage{xurl}
+\renewcommand{\topfraction}{.95}
+\renewcommand{\dbltopfraction}{.95}
+\renewcommand{\textfraction}{.05}
+\makeatletter
+\g@addto@macro\@maketitle{%
+  \begingroup\centering
+  \captionsetup{hypcap=false}\def\overviewcaption{\captionof{figure}}%
+  \vspace{-1.15em}
+  \begin{minipage}{.94\linewidth}\fontsize{10.5}{12.8}\selectfont
+  \textbf{\color{deep}Abstract.}\enspace\input{abstract}
+  \end{minipage}
+  \par\vspace{.78em}
+  \input{overview}
+  \par\vspace{.65em}\endgroup}
+\makeatother
+\input{body}

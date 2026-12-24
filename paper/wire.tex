@@ -1,0 +1,159 @@
+\section{A complete message specification}
+\label{app:wire}
+
+\subsection{Application records}
+
+The channel is an ordered, reliable byte stream with one active request.
+The endpoints agree on model token IDs, block length, method, grid,
+public seed and end markers at setup. Each speculative request begins
+with one byte for the previous match length and three for its last
+emitted token. The first exchange uses zeros. This lets the server
+roll back its cache before scoring the next proposals. It also lets
+the client resolve the last call locally without a final acknowledgment
+of its choice. Token IDs use three bytes throughout, integer masses
+and explicit heights four. All integers are little endian.
+
+\lead{Token protocol.}
+The remaining request contains four $(X,q_X)$ records. A reply starts
+with two bits per slot. In order of increasing flag value the states
+are free match, ordinary test only, shared match only and neither.
+For each flagged conflict still covered by the reserve, append $Z$,
+one byte of head length, then $k$ seven-byte records. Head entries
+contain a label and mass, remaining entries a label and height. In
+the histogram version the tail field of the same size contains the
+exposure index and encoded counts. After the reserve, only the first
+shared mismatch needs a nonzero flag. End every reply with three
+bytes for a bonus, a fallback mismatch or an unused placeholder.
+For vocabulary size at most $2^{18}$, four comparison bits fit in
+the upper six bits of this field. The two packet caps follow from
+\[
+ 4+4\cdot7+1+3+\sum_{k\ {\rm in\ reserve}}(4+7k).
+\]
+Thus the large token response can cost 4, 64 or 96 bytes, the small
+one 4 or 29. A client uses no information from slots after it stops.
+Server-side omission is allowed only when both potential answers give
+the same match decision and the missing information cannot affect any
+reported token.
+
+\lead{Block protocol.}
+Append four IDs to the commitment. At each position the server returns
+$(Z,p_X)$ and, for positive width $k$, one byte of head length and
+$7k$ bytes of packet. Add a three-byte bonus. The total is
+\[
+ 16+4\cdot 7+3+\sum_{k>0}(1+7k).
+\]
+The two schedules cost 128 and 63 bytes respectively. The response
+is fixed length. The client stores its own draft rows until resolution.
+For $\nu_s$ write $s=u/v$ in lowest terms. All probabilities in the
+ticket test can be multiplied by $vD$ to become integers. If a
+transmitted tail height is $b$ in grid units, the latent continuous
+height in those units is $b+U$, $U$ uniform on $[0,1)$. For
+$0<vD q_i-u b<u$, an independent uniform integer in
+$\{0,\ldots,u-1\}$ resolves the threshold exactly. Products wider
+than a machine word are handled by integer rejection sampling.
+
+\lead{Other exchanges.}
+The shared protocol sends four IDs and the commitment, then receives
+just the new match length and final ID, for 20 bytes. The sparse
+protocol sends the commitment and four codes of 14 or 30 bytes each,
+then receives the same four-byte result. The interactive controls
+use the token request. All accepted proposals give a four-byte reply.
+Otherwise the server returns one byte of accepted length, one byte
+of head size and twelve seven-byte records. In the event of exhaustion
+the client sends a one-byte request. The server supplies a four-byte
+length and the dense target count vector compressed losslessly with
+zlib level one. The client can now draw the exact positive residual.
+There is at most one additional trip for these controls. A separate
+calculation considers unlimited retries of the marked trial.
+
+\subsection{The count distribution}
+
+Let $b_t(s)=e^{-t}t^s/s!$ denote the Poisson probability, including
+$b_0(0)=1$. With spacing $u=1/4$ and final index $J=255$, the mass
+function for $0\le s\le m$ is
+\begin{align}
+ \pi_m(s)&= b_{Ju}(s)+
+ \Pr(\mathrm{Pois}(u)>m-s)
+ \sum_{j=0}^{J-1} b_{ju}(s).
+ \label{eq:counts}
+\end{align}
+These are the disjoint cases of using the final grid time or the
+time immediately before the first overflow. We use the largest
+$m\le64$ satisfying $\binom{V+m}{m}\le 2^{8(7(k-h)-1)}$.
+Fill the unused places with ID $V$. For the resulting sorted
+multiset $i_1\le\cdots\le i_m$, with IDs starting at zero, send
+its rank $\sum_{j=1}^m\binom{i_j+j-1}{j}$. This is the colexicographic
+rank of a strictly increasing subset. Successive binary searches
+invert it without a codebook.
+
+For positive tail mass $T$ minimize the average of the bound
+\eqref{eq:tail} over \eqref{eq:counts}, using the $S=0$ bound
+$\max_{\delta\in[0,1]}\delta(1-\delta)/(1+\delta)=3-2\sqrt2$.
+When $T=0$ all required masses are known and no tail mark is needed.
+For an empty residual, any convention selecting a correct branch
+works. A zero-width slot always selects the shared branch.
+All table choices use only the current target law and the remaining
+widths. In particular they never inspect the current race.
+
+\subsection{Numerical implementation}
+
+The distributional statements assume independent streams of fair bits.
+In the reference program a seed per request and call indexes separate
+pseudorandom streams for proposal clocks, public counts, grid shifts,
+client choices and server choices. This supplies repeatable trials.
+As in other seeded samplers, a particular finite generator is not a
+literal infinite random tape. The protocol offers no secrecy or
+protection against dishonest endpoints.
+
+\lead{Integer conversion.}
+For finite nonnegative binary64 weights $w_i$ and positive sum, express
+each as an integer $a_i$ times $2^{-1074}$. Put $S=\sum a_i$. Use
+$D=2^{32}-1$ and replace \eqref{eq:round}'s continuous shift by a
+uniform integer in $[0,S)$ added to $D\sum_{j\le i}a_j$ before
+division by $S$. This gives exactly the same boundary probabilities.
+A new shift is drawn per row. The C++ routine uses 18 limbs of 64
+bits, sufficient for at most $2^{24}$ entries bounded by two,
+including the product with $D$. It first accumulates significands
+by exponent. For speed it then compares truncated integer intervals.
+If the scaled denominator is in $[d,d+1)$ and the scaled numerator
+after $i$ terms is in $[a,a+i+1)$, the candidate $k=\lfloor a/d\rfloor$
+is safe whenever $a-kd\ge k$ and $(k+1)d-a\ge i+1$. Otherwise the
+full integers settle the comparison. A Python reference uses arbitrary
+precision throughout.
+
+\lead{Exponential clocks.}
+The first 32 bits of a uniform variate give a word $w$ and an interval
+$[w/B,(w+1)/B]$ with $B=2^{32}$. For $E=-\ln(1-U)$,
+\[
+ w/B\le E\le (w+1)/(B-w-1),
+\]
+with an infinite upper endpoint permitted. A numerical guess supplies
+a candidate whose \emph{upper bound} permits an integer screen against
+all lower bounds. No contender is discarded by a floating-point
+comparison. For close contenders reveal further words and enclose
+the log by range reduction and the positive series for
+$2\operatorname{atanh}(x)$ at $0\le x\le1/3$. After $m$ terms the
+remainder is at most $(3/4)9^{-m}$. The test \eqref{eq:time} and
+the Poisson grid comparisons use the same interval technique.
+Equality at an interior threshold has probability zero. Trivial
+acceptance rates of zero and one are handled directly.
+
+In the first comparison a fixed-point implementation uses 56
+fractional bits and 20 terms. Put $x=(2^k-n)/(2^k+n)$ with
+$k=\lceil\log_2 n\rceil$ for $1\le n\le2^{32}$. Round down $x$,
+its squared factor and each successive odd power. In last-place
+units the factor is low by less than two and the error of each
+odd power is below four by induction, using $x^2\le1/9$.
+The term errors are below nine each. The remaining series
+costs less than one unit and scaling the rounded-down $\ln2$
+costs at most 32. An interval of width 256 units therefore
+suffices. Further refinements use arbitrary precision.
+
+The server scans the vocabulary to screen first arrivals. To recover
+the last feasible exposure it needs at most $m+1$ arrivals of any
+one label. The client reconstructs only the points for transmitted
+labels, using the same streams. The implementation generates a
+vocabulary-sized first-word array at both ends. Communication is
+bounded, but work still includes vocabulary scans, ranking and
+potentially unbounded refinements on near ties. The live timings
+include these costs.

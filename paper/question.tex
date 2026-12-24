@@ -1,0 +1,109 @@
+\section{Which guarantee costs bandwidth?}
+\label{sec:question}
+
+Fix a committed prefix. A client knows the draft distribution $q$ on $V$
+tokens. A server can evaluate the target distribution $p$ on the same token
+IDs. A proposal $X\sim q$ is part of a path scored in parallel. The client
+sends its ID and $q_X$. We seek one reply from which the client can emit
+$Y\sim p$. The server has no copy of the draft weights. The protocol may
+use fresh shared randomness and private coins at each position. We assume
+honest endpoints. The messages reveal information about both models.
+
+Write $c_i=\min(p_i,q_i)$, $a=\sum_i c_i$ and
+$\delta=1-a=\tv(p,q)$. A coupling has diagonal
+$d_i=\Pr(X=Y=i)$ and reuse loss
+\begin{equation}
+  \Delta=a-\sum_i d_i=\sum_i(c_i-d_i).
+  \label{eq:loss}
+\end{equation}
+Each summand is nonnegative. At full information, accepting $X=i$ with
+probability $\alpha_i=\min(1,p_i/q_i)$ and otherwise sampling
+\begin{equation}
+  R_i=\pos{p_i-q_i}/\delta
+  \label{eq:residual}
+\end{equation}
+attains $d_i=c_i$ \citep{leviathan2023fast,chen2023accelerating}.
+We only use $R$ when $\delta>0$. The client can test acceptance from a
+single coordinate. Sampling $R$ can require information about every other
+coordinate.
+
+\lead{An exact low-bandwidth starting point.}
+Let $E_i$ be shared independent unit exponentials and set
+\[
+ X=\arg\min_i E_i/q_i,\qquad Z=\arg\min_i E_i/p_i.
+\]
+A zero rate gives an infinite time. This exponential race is equivalent to
+shared Gumbel sampling \citep{angel2021pairwise,daliri2024coupling}.
+The server could simply return $Z$, which already has law $p$. For positive
+$p_iq_i$ the joint diagonal satisfies
+\begin{equation}
+ g_i=\Pr(X=Z=i)
+ =\frac{1}{\sum_j\max(p_j/p_i,q_j/q_i)}
+ \ \ge\ \frac{c_i}{1+\delta}.
+ \label{eq:race}
+\end{equation}
+For other $i$, $g_i=0$. The formula follows by integrating over $E_i$.
+The bound uses $\sum_j\max(p_j,q_j)=1+\delta$.
+The remaining question is what a few additional words of communication
+can buy between $g$ and $c$.
+
+\subsection{A communication law}
+\label{sec:law}
+Let $B_{\max}(\eps)$ be the minimum worst-case number of reply bits needed
+to guarantee $\Delta\le\eps$ on every input, still with $Y\sim p$ exactly.
+Define $B_{\rm av}(\eps)$ by taking the worst case of the \emph{expected}
+length over the coins for each input. We allow a free end marker. The
+$(X,q_X)$ upload and the public race are fixed throughout. A real-valued
+$q_X$ is granted for free in this model. In the implementation it takes
+four bytes. All logarithms counting bits have base two.
+
+\begin{theorem}[Reply complexity]\label{thm:lower}
+For $V\ge32$ and $1/V\le\eps\le1/32$, both costs are of order
+\begin{equation}
+ B_{\rm av}(\eps)\ \asymp\ B_{\max}(\eps)\
+ \asymp\ \frac{\log(1+V\eps)}{\eps}.
+ \label{eq:rate}
+\end{equation}
+At maximal reuse, $B_{\rm av}(0)=\Theta(V\log V)$ and no finite hard
+cap works for arbitrary real probabilities. If both laws have integer
+masses summing to $D$ before normalization, put
+$L_D=\log\binom{D+V-1}{D}$. At maximal reuse the two costs are
+\begin{align}
+ B_{\max}(0)&=\Theta(L_D),\nonumber\\
+ B_{\rm av}(0)&=\Theta\big(\min\{L_D,V\log V\}\big).
+ \label{eq:grid}
+\end{align}
+\end{theorem}
+
+\lead{Why one missing token is expensive.}
+Take $n$ dummy tokens and a target uniform on an unknown $n$-subset $S$
+of the remaining vocabulary. Replace a uniformly chosen $J\in S$ by
+a dummy in the draft. When that dummy is proposed, maximal reuse
+forces $Y=J$. The client knows the other $n-1$ symbols. It might seem
+enough to send their missing partner through a checksum.
+
+The constraint is that \emph{every} client must sample the target law.
+Fix the random tapes. If several possible targets send the same reply,
+an honest client must output a token in the intersection of their supports,
+even when its draft is far from some of them. Each member of this
+intersection costs information. A shared race event makes the same
+reply apply to every possible deletion from $S$. Using a second client
+supported entirely on the dummies charges these replies to expected
+length as well. Appendix~\ref{app:lower} proves the bounds and gives
+the matching constructions.
+
+\lead{Where the upper bound comes from.}
+Think of $p$ as the region of points $(i,u)$ with $0\le u<p_i$.
+Public random points let the server describe an entire sample of this
+region by sending only a histogram. Within each token, the accepted
+points are precisely those with the smallest heights. The client can
+recover them and test whether they also lie above $q$. This implements
+the switch in the next section. For maximal reuse a variable-length
+message can certify that some point must pass the test before the
+server knows which point it is.
+
+The theorem permits arbitrary reply encodings, private randomness and
+unbounded computation. It applies to one position and the stated
+proposal interface. A different sampling map, extra upload information,
+a server replica of the draft, or more communication rounds can change
+the problem. The interval $0<\eps<1/V$ remains partly open.

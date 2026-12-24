@@ -1,0 +1,94 @@
+\begin{table*}[t]
+\centering
+\caption{\textbf{Decoding over a live connection.}
+Each method processes 32 requests. Tokens, calls and extra round
+trips are totals. B/call and Max B include both directions and any
+refill. Server and Client are milliseconds of work per emitted
+token. Time measures decoding at the client, including waits.
+P95 is the 95th percentile of the 32 request-level decoding times
+per token. Throughput divides total tokens by total decoding time.}
+\label{tab:live}
+\reporttable{live}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Waiting for the first token and the whole answer.}
+Server and Time are milliseconds per token as in Table~\ref{tab:live},
+with paired-prompt bootstrap intervals. First includes setup and
+the first decoding step. Total is mean request time including setup.
+$R^*$ is a modeled break-even round trip in milliseconds.}
+\label{tab:link}
+\reporttable{link}
+\end{table*}
+
+\lead{Interpreting the measurements.}
+The client runs the 0.6B draft on a GeForce RTX 4060 Laptop GPU.
+A Tesla T4 runs the Qwen3 1.7B target. The two panels of
+Table~\ref{tab:live} use disjoint prompts. Standard uses a
+variable-length cache. Fixed uses the common scoring layout
+below for both block and streaming calls. The panels compare
+methods within each layout. They do not estimate the cost of
+changing the layout on identical requests. The two
+interactive controls send either twelve probes or a four-entry
+head with eight tail probes. On exhaustion they request a compressed
+target row. Neither control has the one-reply guarantee.
+
+Report rates as ratios of sums. For uncertainty, resample 32 prompts
+with replacement, keeping all their methods together, and recompute
+the rates in 10,000 draws. Intervals are the 2.5 and 97.5 percentiles.
+They describe variation over requests on the observed link.
+The network path is shared across requests and can drift over time.
+Different methods draw different completions. The paired design does
+not remove this source of variation, particularly for a short panel.
+
+\lead{A link budget.}
+Let $s_0$ denote streaming server time per token, $s$ and $c$
+the speculative server and client work per token, and $r$ the
+number of serial exchanges per token, including any refills.
+If a round trip costs $R$, a simple serial cost model predicts
+$s+c+rR$ for speculation. It predicts $s_0$ for an uninterrupted
+stream, ignoring startup and final delivery. The break-even point
+is therefore
+\[
+ R^*=(s_0-s-c)/r .
+\]
+A negative value means the endpoint work alone exceeds streaming
+in this model. Table~\ref{tab:link} holds that work fixed and
+ignores serialization, queueing and pipelining of speculative
+requests. It estimates a threshold from the recorded costs.
+Only the original connection was timed.
+
+\lead{Rare refills.}
+In Standard, the median echo took 230.9 ms across the 256 trials.
+The twelve-probe control (Retry) requested a dense row in 7 of 792
+calls. Those seven refills occurred in six requests out of 32. Its
+99th percentile was just 118 bytes per call, yet the maximum reached
+17,336 bytes. Head + retry had no refill in 771 calls. This is
+consistent with a low risk of running out of probes. Its response
+still has to accommodate a dense recovery in principle. The Token protocol instead caps every exchange
+at 128 bytes.
+
+\lead{Processing and delivery.}
+In the same panel the token protocol used 29.5 ms of server work
+per token against 45.6 ms for streaming, a reduction of
+35.4\% [30.9\%,40.0\%]. Client work took a further 29.5 ms per
+token. Even before charging the round trips, their sum exceeded
+streaming work. The mean time from sending the prompt to receiving
+the last token was 9.88 s for Token and 2.84 s for Stream.
+The difference between Shared and Token is less precisely estimated.
+The estimated saving for Token was 5.7 ms per token with a paired
+interval of $[-6.0,18.3]$. Since the two hosts use separate clocks
+and the stream can overlap delivery with computation, measured
+delivery time can fall slightly below accumulated server work.
+
+The fixed-layout measurements separate the cost of scoring a
+block from the other work at the server. The target forward pass
+and grid conversion took 61.9 ms per call with both Counts and
+Shared. The remaining server time, including unpacking, cache
+commitment and response construction, was 10.4 ms per call with
+Counts and 2.4 ms with Shared. The smaller number of calls buys
+a saving in model evaluation, which the protocol work can erase.
+For Sparse the positive point estimate of $R^*$ has an interval
+of $[-4.0,12.0]$ ms. These data give little evidence for a
+latency advantage even on short links.

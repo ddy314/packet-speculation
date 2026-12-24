@@ -1,0 +1,52 @@
+\subsection{What happens on a live connection?}
+\label{sec:live}
+
+\begin{figure*}[t]
+\wideplot{latency}
+\caption{\textbf{Reducing server work can increase delivery time.}
+Both panels use the same 32 requests per method, with the Qwen3
+0.6B draft and 1.7B target in the fixed scoring layout.
+A includes verification and response encoding. B includes
+drafting, waiting for the replies and decoding them.
+Streaming requires one server step per token but no
+intermediate client requests. Bars give 95\% prompt bootstrap
+intervals. The axes have different scales.}
+\label{fig:live}
+\end{figure*}
+
+We run two processes with separate weights and KV caches over
+an ordered byte stream. Each block carries the previous commitment.
+We check that both endpoints agree on every token committed back
+to the server. A streaming control runs the target alone and
+sends each token immediately. Across two disjoint prompt sets we
+record 384 requests and 10,928 server calls, including streaming
+steps. Appendix~\ref{app:transport} specifies the link and timings.
+
+\lead{Which resource is saved?}
+On the 32 prompts in Figure~\ref{fig:live}, Counts used 675 calls
+for 1,654 tokens. Every exchange was exactly 128 bytes. Relative
+to Shared, Counts saved 2.88 [1.17, 4.65] calls per hundred tokens.
+Yet the server spent 1.41 [0.20, 2.59] \emph{more} milliseconds
+per token. The extra work of producing the counts outweighed the
+fewer calls. Sparse was faster than Counts on this link by
+10.5 [3.1, 18.1] ms per token at the default settings. It sent
+124 bytes upstream per call against 16 for Counts.
+
+\lead{When streaming is available.}
+Relative to Stream, Counts reduced server work from 49.6 to
+29.5 ms per token, or 40.4\% [36.9\%, 43.5\%]. But the client
+spent another 26.8 ms per token, and median round-trip time was
+233 ms. Including prompt setup, the average request took 8.16 s
+with Counts and 2.89 s with Stream. Even a zero-latency link
+would leave the sum of the two endpoints' measured work higher
+for Counts. These results support a narrower use case, where
+the client already drafts, the upload is small and each block
+must finish in a single exchange.
+
+\lead{Does rollback preserve the target?}
+On 16 separate prompts, changing the discarded suffix left the
+scored prefix unchanged in both cache layouts. In the standard
+layout, switching between single steps and blocks changed six
+of 480 draws made with the same uniforms. The fixed layout used
+in Figure~\ref{fig:live} gave bitwise identical distributions
+for all 480 comparisons (Table~\ref{tab:cache}).

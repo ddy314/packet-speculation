@@ -1,0 +1,19 @@
+{
+  "pairs": [
+    "q25",
+    "smol",
+    "q3",
+    "q8",
+    "olmo"
+  ],
+  "replicates": 10000,
+  "seed": 3019317,
+  "pooled": [
+    "q25",
+    "smol",
+    "q3",
+    "q8"
+  ],
+  "stress": true,
+  "require_all_columns": true
+}

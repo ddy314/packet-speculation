@@ -344,7 +344,6 @@ def wire(d, out):
             result = d.cache.loc[(p, aligned, kind)]
             r.append(
                 [
-                    CODES[p],
                     "Fixed" if aligned else "Standard",
                     "Tail" if kind == "suffix" else "Step",
                     f"{int(result.identical)}/{int(result.rows)}",
@@ -357,9 +356,9 @@ def wire(d, out):
     make_table(
         out,
         "cache",
-        ["Pair", "Layout", "Check", "Identical", "Mean TV", "Max TV", "Lead", "Draw"],
+        ["Layout", "Check", "Identical", "Mean TV", "Max TV", "Lead", "Draw"],
         r,
-        spec="lllrrrrr",
+        spec="llrrrrr",
     )
 
 

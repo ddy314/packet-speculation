@@ -1,0 +1,218 @@
+\section{Proof of Theorem~\ref{thm:lower}}
+\label{app:lower}
+
+The message in this section is a single binary string. We fix the two
+private tapes and the shared tape together as $R$. All input families in
+the lower bounds are finite. We may therefore remove a single null set
+on which a deterministic consequence of an exact marginal fails for some
+input. In particular the output always belongs to the target support on
+the remaining tapes. This is a stronger condition than solving one
+promised instance of the universal relation \citep{kapralov2017optimal}.
+
+\subsection{Exact support forces the reply to identify many symbols}
+
+Take $1\le n<V/2$ and split the alphabet into a set $D_0$ of $n$ dummies
+and a pool of $v=V-n$ other symbols. Let $S$ be a uniform $n$-subset of
+the pool and $I$ uniform on $D_0$, independently of each other and of
+$R$. Given $S$, delete a uniform $J\in S$. The target and two drafts are
+uniform on
+\[
+ S,\qquad (S\setminus\{J\})\cup\{I\},\qquad D_0,
+\]
+respectively. Let $E$ be the event that $I$ has the smallest shared
+exponential among $D_0\cup S$. Its probability is $1/(2n)$, and both
+clients upload $(I,1/n)$ on $E$ for \emph{all} deletions. Write $M$ for
+the server's message to the dummy-only client. The server sees exactly
+the same request for the deletion client on $E$.
+
+For a realization of $(R,I,M)$ on $E$, take the intersection $K$ of all
+sets $S'$ possible given this realization and $E$. Use $k=|K|$.
+For each actual deletion the receiver has exactly the same input and
+tapes if the server's target is changed to any such $S'$. Indeed,
+the race for that receiver depends only on its own draft and $R$, and
+the reply is unchanged. That draft need not differ from $S'$ by one
+deletion. Exactness on arbitrary pairs implies $Y\in K$. The deleted
+symbol $J$ is still uniform on $S$ conditional on $(S,R,I,M,E)$.
+Thus success at returning $J$ on $E$ has probability at most
+$\E[k\mid E]/n$. Whenever $X=I$ and $Y\ne J$, the output lies in
+$S\setminus\{J\}$. Its off-diagonal probability is at most
+$\sum_{i\in S\setminus\{J\}}(p_i-d_i)=\Delta$. Averaging gives
+\begin{equation}
+ \sup_{p,q}\Delta\ \ge\ \frac{1}{2n}
+ \left(1-\frac{\E[k\mid E]}{n}\right).
+ \label{eq:missing}
+\end{equation}
+
+We now bound the size of this intersection. Information quantities in
+the next display use the conditional distribution given $E$. The set
+$S$ remains uniform. Observing $R,I$ leaks at most one bit about it.
+To see this, first condition only on $I$ winning among $D_0$. This
+preserves independence of $S$ and $(R,I)$. Further conditioning on $E$
+costs one bit of relative entropy since the remaining probability is
+$1/2$. The chain rule bounds the mutual information by this cost. Hence
+\begin{align*}
+ \E[k\mid E]\log(v/n)
+ &\le \E\left[\log\frac{\binom vn}{\binom{v-k}{n-k}}\cond E\right]\\
+ &\le {\mathcal I}(S\,;\,R,I,M\mid E)\\
+ &\le 1+H(M\mid E).
+\end{align*}
+The first inequality expands the ratio as a product. The second uses
+that every possible set contains $K$.
+
+With at most $M_0$ messages, $H(M\mid E)\le\log M_0$. For expected
+length, let $B$ bound the mean length for every input. Since $I$ was
+sampled independently of the dummy-only transcript, at most one of
+its $n$ values can satisfy $E$ for fixed $S,R$. Consequently
+$\E[|M|\mathbf 1_E]\le B/n$ and $\E[|M|\mid E]\le2B$. Prefixing an
+$\ell$-bit string by its unary length gives a prefix code of length
+$2\ell+1$, so $H(M\mid E)\le4B+1$. For either resource we have proved
+\begin{equation}
+ \sup_{p,q}\Delta\ \ge\
+ \frac1{2n}\left[1-\frac{1+b}{n\log((V-n)/n)}\right]_+,
+ \label{eq:finite}
+\end{equation}
+where $b=\log M_0$ or $b=4B+1$, respectively. Taking
+$n=\lfloor\min(V/4,1/(4\eps))\rfloor$ proves the lower bound in
+\eqref{eq:rate}. This step uses exact target support even when
+$\eps>0$.
+
+\subsection{A histogram with no transmitted heights}
+
+Use a public stream of independent points $(I_j,U_j)$ uniform on
+$[V]\times[0,1)$, independent of the race and the ordinary acceptance
+coin. Examine $mV$ points, for integer $m\ge1$. In each column $i$ count
+the heights below $p_i$. If the total exceeds $2m$ send an overflow
+symbol. Otherwise send the count vector, one of $\binom{V+2m}{2m}$
+possibilities. The client recovers the selected points by taking the
+specified number of \emph{lowest} heights within each column. It can
+find the earliest selected point with $U_j\ge q_{I_j}$. The probability
+of no such point before imposing the cap is
+$(1-\delta/V)^{mV}$. The total selected count is binomial with mean $m$,
+so overflow has probability at most $(e/4)^m$.
+
+Conditional on the pattern of target selections, their marks are
+independent and uniform under $p$. This remains true when the pattern
+implies no overflow. The first successful point, if available, has
+law $R_i$ from \eqref{eq:residual}. Use the complete coupling switch
+of Section~\ref{sec:switch}, sending also the ordinary test bit and
+the shared target token. The full reuse loss satisfies
+\begin{equation}
+ \Delta\le\delta\big(e^{-m\delta}+e^{-m/3}\big)
+ \le\frac{4}{em}.
+ \label{eq:hist}
+\end{equation}
+Here $m\delta e^{-m\delta}\le1/e$ and $m e^{-m/3}\le3/e$.
+For $m=\lceil2/\eps\rceil$ the message fits in
+\[
+ 1+\lceil\log V\rceil+
+ \left\lceil\log\left(1+\binom{V+2m}{2m}\right)\right\rceil
+\]
+bits. The binomial bound $\binom ab\le(ea/b)^b$ gives
+\eqref{eq:rate} for $1/V\le\eps\le1/32$. For smaller $\eps$ it gives
+$O(V\log(1+1/(V\eps)))$ by using the complementary binomial index.
+The construction spends public randomness and computation to save bits.
+
+\subsection{Maximal reuse with finite expected length}
+
+Use the usual test. If it rejects $X=x$, the server knows
+$r=q_x-p_x>0$ and hence $\delta\ge r$. Use a fresh public point stream
+as above. At lengths $2^j$, $j=0,1,\ldots$, let $b_i$ be the largest
+height seen in column $i$ below $p_i$, setting $b_i=0$ if none has
+appeared. Stop at the first $J$ with
+\begin{equation}
+ \sum_i(p_i-b_i)<r.
+ \label{eq:cover}
+\end{equation}
+Some $b_i$ must exceed $q_i$, since otherwise
+$\sum_i\pos{p_i-q_i}\le\sum_i(p_i-b_i)<r$.
+Send $J$ in unary and all $V$ column counts, each in $J+1$ bits.
+The client can reconstruct the selected points and use the first
+successful one \emph{in stream order}. Stopping cannot change that
+point because the transmitted prefix always contains it. Its law is
+exactly the desired residual. No comparison with an unknown client
+threshold is needed at the server.
+
+For a prefix of length $N$, the chance that $p_i-b_i>u$ is bounded
+by $(1-u/V)^N$ for $0<u<p_i$. Integration gives
+$\E(p_i-b_i)\le V/N$. Markov's inequality yields
+$\Pr(J>j)\le\min(1,V^2/(2^j r))$, so
+$\E J\le\log(V^2/r)+O(1)$. Rejection at $i$ occurs with probability
+$r_i=\pos{q_i-p_i}$. Summing the expected costs uses
+$\sum_i r_i\log(1/r_i)\le\log(V+1)$, by adding a slack category.
+Thus the worst expected length is $O(V\log V)$. This scheme is a
+communication bound. A small $r$ can make the number of public points
+impractically large.
+
+\subsection{Zero loss requires long messages}
+
+For distinct targets $p,p'$ with $p_x=p'_x=0$, a query may put
+$r\le\tv(p,p')$ on $x$ and at least $\min(p_i,p'_i)$ on every other
+coordinate. Allocate any slack away from $x$. If $X=x$ and $\Delta=0$,
+the output must be in the strict target surplus $\{i:p_i>q_i\}$.
+The corresponding surplus for $p'$ is disjoint. Thus the two replies
+must differ on any tape on which this query proposes $x$.
+
+\lead{Hard caps.}
+Consider all $D$-unit targets on $V-1$ labels, leaving $x$ unused.
+Every pair has distance at least $1/D$. Set $r=1/D$. With positive
+probability $x$ wins simultaneously for every test query, since one
+can dominate them by a measure with mass $r$ at $x$ and one at every
+other symbol. At least $\binom{D+V-2}{D}$ messages are necessary on
+that event. Sending the full weak composition takes $\lceil L_D\rceil$
+bits and suffices. The logarithms of the two counts are within constant
+factors, giving the hard-cap result. Letting $D$ grow at fixed $V$
+excludes any finite cap on arbitrary real inputs.
+
+\lead{Expected length.}
+For $32\le V<49$, two point targets and one fixed draft already
+force distinct replies almost surely, hence a worst mean of at
+least half a bit. This suffices since $V\log V$ is bounded here.
+For larger alphabets take $n$ a multiple of four of order $V$, with
+$3n+1\le V$ and $n\ge16$. For $D<n$ apply \eqref{eq:finite} with
+set size $D$ to obtain $\Omega(D\log(V/D))$ bits, of order $L_D$.
+For $D\ge n$, work in integer units. Put
+\[
+ a_0=\lfloor D/n\rfloor,\quad
+ \ell=1+\min(a_0,\lfloor n/16\rfloor),\quad
+ s=\lfloor a_0/(\ell-1)\rfloor.
+\]
+Use a length-$n$ code over $\{0,\ldots,\ell-1\}$ of minimum Hamming
+distance $n/4$ with $\log N=\Omega(n\log\ell)$ for its size $N$.
+A greedy packing works since a deleted ball contains at most
+$2^{n H_2(1/4)}(\ell-1)^{n/4}$ words, where $H_2$ is binary entropy.
+
+Allocate $a_0$ units to each of $n$ pairs of symbols, splitting pair
+$j$ as $(su_j,a_0-su_j)$ for codeword $u$. Assign the remaining
+$D-na_0$ units to a slack token $z$. All targets vanish on $n$ dummy
+tokens. Distinct code targets have total variation in units at least
+$ns/4\ge a_0$. For every pair and dummy $x$, use the query above with
+$a_0$ units on $x$ and slack assigned to $z$. Include a fixed client
+with $a_0$ on every dummy and $D-na_0$ on $z$.
+
+Dominate all these queries by $a_0$ units at each of the $3n$ paired
+and dummy symbols and $D$ units at $z$. With probability at least
+$1/8$ a dummy wins this race. On that event the fixed client has the
+same upload as every pairwise query for the winning dummy. The reply
+map for the fixed client is therefore injective over all $N$ targets.
+The mean length of $N$ distinct binary strings is at least
+$\log N-2$, by counting strings below each length. Averaging over the
+targets and tapes proves a worst expected length of
+$\Omega(V\log(1+\min(D/V,V)))$ when $D\ge n$. Together with the
+two upper bounds this proves \eqref{eq:grid}, and taking $D\ge V^2$
+gives the real-input lower bound.
+
+\lead{Strictly positive probabilities.}
+The real-input lower bounds persist for full support. Mix every law in
+a finite construction with uniform mass $\eta$, then let $\eta$ decrease
+to zero. The common race events use the similarly mixed dominating
+measures and converge to the stated probabilities. In the deletion
+proof the event that $I$ wins among the dummies still costs no information
+about $S$, and the remaining conditioning cost tends to one bit.
+For each input the probability of output outside its original target
+support is at most $\eta$. A union bound over the finite inputs makes
+the intersection argument valid outside tapes of probability $o(1)$.
+The extra diagonal $X=Y=I$ has mass at most $\eta/V$. In the injectivity
+proof, strict target surpluses are unchanged and the same exceptional
+diagonal is the only new possibility when the dummy wins. These errors
+vanish with $\eta$. No regularity of the protocol as a function of its
+inputs is assumed.

@@ -1,0 +1,176 @@
+\section{What fits into one exchange?}
+\label{sec:experiments}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Expected verifier calls per 100 emitted tokens.}
+Each row uses the same 512 prompt IDs. Token uses the two explicit
+packets and Max.\ is the full-information token test. Marks, Counts
+and Full use joint verification with explicit marks, encoded counts
+and both distributions, respectively. Sparse uses full joint
+verification after changing the draft to an 11-symbol law.
+Gap is the percentage of the Shared-to-Full gap removed by Counts.
+The OLMo~2 pair is evaluated separately from the pooled estimate.}
+\label{tab:models}
+\reporttable{models}
+\end{table*}
+
+\begin{figure*}[t]
+\wideplot{comparison}
+\caption{\textbf{What a count packet buys.}
+Positive values mean that the count protocol needs fewer calls.
+A compares against the shared race and a packet of explicit marks.
+B compares against sending a sparse draft, before and after
+selecting both policies on other tasks. Dots and bars give paired
+estimates and 95\% prompt bootstrap intervals.}
+\label{fig:comparison}
+\end{figure*}
+
+\lead{A uniform accounting rule.}
+A call is one batched score of the four proposals from a single
+request, even if the first fails. It includes the bonus row.
+Our primary estimand is 100 times total expected calls divided by
+total emitted tokens. Both directions count toward the application
+byte cap, including the previous commitment. Initial prompt transfer
+and transport framing are outside this cap. Each method uses the
+same stopping rule.
+
+We use four primary draft--target pairs from Qwen2.5, SmolLM2
+and Qwen3 \citep{qwen25,smol,qwen3}. We check the same protocol
+on a fifth pair from OLMo~2 \citep{olmo}. The Qwen3 8B and
+OLMo~2 7B targets use NF4 weights \citep{nf4}.
+Each target generates up to 128 tokens from its full softmax on
+128 prompts per task for code completion, grade-school math,
+English instructions and multilingual instructions
+\citep{humaneval,gsm,norobots,aya}. The reference is always the
+chosen target, including its quantization and sampling settings.
+
+We integrate the verifier decisions on each generated path by
+Section~\ref{sec:replay}. This keeps the output fixed when we
+change the verifier. We resample entire prompts in pairs within
+task, with the same weights across models, for 10,000 bootstrap
+replicates. Live generation is evaluated separately.
+Appendix~\ref{app:methods} specifies the prompts, controls,
+development choices and estimation.
+
+\subsection{Where the gain comes from}
+
+\lead{A fixed draft.}
+Table~\ref{tab:models} gives 34.20 calls per hundred tokens for the
+20-byte shared sampler and 32.31 for the 128-byte count protocol.
+This saves 5.53\% of calls (95\% interval 5.37--5.68\%).
+With access to both dense laws the same draft takes 32.28.
+The paired excess is $0.0258$ [$0.0248,0.0268$] calls.
+Equivalently, the protocol removes 98.65\% of the gap to full
+block verification. The percentage refers to the recoverable gap,
+which is only 1.92 calls to begin with.
+On the separate OLMo~2 pair the corresponding rates are 33.73
+for Shared, 31.82 for Counts and 31.80 for Full.
+
+\lead{Where to spend a record.}
+With the same draft, explicit marks and token tests take 33.006
+calls. Spending packets on the first two positions regardless of
+agreement costs an extra 0.256 calls. Dropping the target head
+costs 0.091 and replacing the winning-time threshold by an independent
+test costs 0.007. The largest effect comes from avoiding unnecessary
+packets. After moving to joint verification, using the same space
+for counts instead of marks saves a further 0.237 [0.227, 0.247]
+calls. Counts have a larger effect here because the block protocol
+equips every position with a short packet
+(Figure~\ref{fig:comparison}A).
+
+\subsection{What if the draft can change?}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Calibration on other tasks.} Calls per 100 tokens.
+Gain is Sparse minus Counts before rounding. The last column
+resamples prompts and repeats the entire selection procedure.}
+\label{tab:tuned}
+\reporttable{tuned}
+\end{table}
+
+\lead{A strong alternative.}
+Let the client transmit the top draft entries. It first rounds
+their renormalized masses to integers, then samples from precisely
+the law the server will reconstruct. This ensures exact output
+and makes full block verification available. At 128 bytes the
+default code puts 124 bytes in the upload and four in the reply.
+It beats the count protocol by 0.309 and 0.263 calls on the two
+primary Qwen3 pairs. In particular it can beat the full-information
+reference for the \emph{original} draft.
+
+\lead{Control for calibration.}
+We give the uncompressed draft the same opportunity to sharpen its
+predictions. For each pair, hold out one task and choose a draft
+temperature on the other three. For the sparse method also choose
+the support size, allowing all feasible sizes for the code in
+Appendix~\ref{app:methods}. A public quantile saves the space
+previously used for the rank of the proposal. Each method can still
+use its own preferred temperature. Evaluate on the held-out task
+and rotate.
+
+The calibrated count and sparse methods take 31.64 and 32.10
+calls, respectively, a 1.44\% saving (95\% interval 1.30--1.64\%).
+The remaining gaps on the primary Qwen3 pairs are small
+(Table~\ref{tab:tuned}). On OLMo~2 the calibrated advantage
+is 0.278 [0.209, 0.343] calls per hundred tokens.
+The sparse search over all feasible
+sizes and a narrower search around the development choices give
+the same pooled point estimate. At 64 bytes the ordering can
+reverse again. The calibrated 63-byte block protocol takes
+32.53 calls against 32.46 for the sparse block control. The
+61-byte token method takes 32.40. With that little space it helps
+to concentrate the records at the first conflict.
+
+\begin{figure*}[t]
+\wideplot{edits}
+\caption{\textbf{Why the same draft edit can help or hurt.}
+Contributions to calls saved by editing a full-information token
+drafter, relative to leaving it alone. The head comprises its
+original leading six tokens. We assign each realized label its
+contribution from \eqref{eq:edit} and sum over the head or tail.
+The diamond is the sum of both contributions. Panel B changes
+only the draft temperature to 0.7.}
+\label{fig:edits}
+\end{figure*}
+
+\lead{Separating truncation from sharpening.}
+Consider the full token test before quantization. On Qwen2.5,
+keeping only the top six saves 1.39 calls on head labels but
+costs 2.64 on tail labels. On Q3 it saves 1.11 and costs 0.67.
+The net sign flips (Figure~\ref{fig:edits}).
+Sharpening Q3 at full support improves both sides of this
+tradeoff. It saves 1.66 on head labels and costs only 0.27 in
+the tail. Altering only the probabilities \emph{within} the
+two groups already saves 0.91 calls. A simple temperature change
+can recover benefits often attributed to sparse communication.
+
+The task also matters. On code and math the default sparse and
+count methods differ by about 0.05 calls. On the two instruction
+tasks the count protocol saves over half a call relative to
+sparsity. In the upper quartile of mean target entropy it saves
+1.15 calls. These strata describe the realized paths. Selecting
+a method online would require a predictor available before decoding.
+
+\lead{Transfer to new instructions.}
+We fixed the Q3 settings using all four tasks and took them
+to 192 new IFEval prompts (Table~\ref{tab:transfer}).
+At temperature one with full softmax, Counts stayed within 0.023
+calls per hundred tokens of full verification for the original
+draft. After calibration, Sparse used 0.088 fewer calls than
+Counts. At temperature 1.3 it used 0.113 fewer. Both intervals
+include zero. A second seed and a restricted sampling law both
+favor Sparse, by 0.135 and 0.155 calls respectively.
+
+\lead{Without calibration data.}
+We compare online feedback on streams of 16 requests. A centered
+one-bit update on the token protocol saves 1.22 calls on Q3,
+close to the 1.23 saved by seeing the whole distribution.
+A rejection-only update does slightly better there but increases
+calls on Qwen2.5. Keeping a fixed initial mixture performs about
+as well as the centered update on Qwen2.5. Learning from the
+emitted tokens by log loss saves at most 0.15 calls on any
+primary pair. Appendix~\ref{app:results} gives all controls.
+
+\input{transport}

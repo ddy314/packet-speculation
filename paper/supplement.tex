@@ -1,0 +1,265 @@
+\section{Additional results}
+\label{app:results}
+
+\subsection{Cost and mechanism checks}
+
+\begin{table}[t]
+\caption{\textbf{Ablations at four proposals.} Calls per 100 tokens
+over the pooled primary set. All finite packets use at most 128
+bytes. The last two groups use token tests and joint tests,
+respectively. Full-information controls have no byte limit.}
+\label{tab:mechanism}
+\reporttable{mechanisms}
+\end{table}
+
+\begin{table}[t]
+\caption{\textbf{Changing the number of proposals.}
+Expected calls per 100 tokens pooled across primary pairs.
+Max.\ and Full are the full-information token and block rules.
+The token packet reserve is held fixed, with an eight-record
+packet alone at length one. The byte budget changes with length.}
+\label{tab:depth}
+\reporttable{lengths}
+\end{table}
+
+The independent control draws from each law with its own seed and
+keeps the coincident prefix. Table~\ref{tab:mechanism} shows how much
+this gives up even against the shared race. The balanced list uses
+three records per slot without a common random seed. Its cost
+suggests that the shared coupling can be useful even when the two
+parties exchange additional information. The target table alone
+performs poorly. A short table helps more as a way of making the
+other records cover the tail.
+
+Table~\ref{tab:depth} varies the number of proposals in the
+conditional replay. At length one the full token and block tests
+coincide. At length twelve they differ by 1.79 calls per hundred
+tokens. These comparisons isolate the statistical value of a longer
+path. They exclude the extra draft computation, larger caches and
+more expensive target evaluation.
+
+\begin{table}[t]
+\caption{\textbf{If a correction list runs out.} Bias is mean
+one-step total variation in percentage points from substituting
+a fresh target draw after 1 or 12 failed probes. Dense and Repeat
+give expected extra trips per 100 tokens with a 12-probe list
+and either one dense recovery or repeated lists.}
+\label{tab:retry}
+\reporttable{retries}
+\end{table}
+
+A finite list can also be followed by another request.
+Table~\ref{tab:retry} shows that a single dense refill is rare on
+the primary pairs, occurring between 0.54 and 0.72 times per hundred
+tokens in expectation. The remaining rejections include cases with
+very small residual mass. Sending another list repeatedly until
+one probe hits can be substantially more expensive. As
+$\delta\to0^+$ the expected extra trips per reached position
+approach $1/m$, even though the probability of ever needing
+one approaches zero. This explains how a rare case can dominate
+the mean. The bias column instead describes a specific shortcut.
+A one-step discrepancy is measured before generating further
+text from the altered law.
+
+\begin{table}[t]
+\caption{\textbf{Which paths are hard?} Calls per hundred tokens
+with the default policies. The first four rows partition the
+primary tokens by source. Further rows are overlapping diagnostics.
+Full uses the original draft and both distributions.}
+\label{tab:strata}
+\reporttable{slices}
+\end{table}
+
+For Table~\ref{tab:strata} form entropy quartiles within a model
+pair by averaging the target's next-token Shannon entropy over
+each generated sequence. A full prompt has no input truncation.
+A low-repetition sequence repeats at most 20\% of its token
+four-grams, counting every occurrence beyond the first as a repeat.
+Natural stop includes sequences with an end token exactly at the
+cap. These are descriptive splits. In particular the distribution
+of entropy can change with the target model.
+
+\subsection{Calibration and local interventions}
+
+\begin{table*}[t]
+\caption{\textbf{Fitting each policy on three tasks.}
+For each held-out task the first entry is the count protocol's
+selected draft temperature. The next entry gives support size and
+draft temperature for the public-quantile sparse control.}
+\label{tab:schedules}
+\reporttable{selection}
+\end{table*}
+
+\begin{table}[t]
+\caption{\textbf{The effect of sharpening.}
+Calls saved per 100 tokens with full-information token tests.
+Top six removes the entire tail. Mass and Shape use the two
+partial edits from temperature 0.7. Both applies that temperature
+to the entire draft.}
+\label{tab:shape}
+\reporttable{interventions}
+\end{table}
+
+Table~\ref{tab:schedules} shows that a single temperature need
+not work equally well for all model pairs or tasks. The held-out
+choice for Q8 is 0.7 across all four folds. Q3 uses 0.5 on two
+folds and 0.7 on two. Its code and math folds give sparse policies
+that score slightly better than the count method.
+
+For Table~\ref{tab:shape}, let $q'$ be proportional to $q^{1/0.7}$
+and partition tokens into the original six leaders and the rest.
+For each group $A$ and $i\in A$ form
+\begin{align*}
+ q^{\rm mass}_i&=q'(A)q_i/q(A),\\
+ q^{\rm shape}_i&=q(A)q'_i/q'(A).
+\end{align*}
+For a denominator at most $10^{-14}$ we use $q'_i$ for the first
+edit and $q_i$ for the second. The first edit changes how much
+mass each group has. The second changes how it is distributed
+inside the group. Their effects need not add because even a
+single maximal test has a kink at $p_i=q_i$, and later visits
+depend on earlier decisions.
+
+\begin{table*}[t]
+\caption{\textbf{A 64-byte limit.} Expected calls per 100 tokens.
+Token is the 61-byte token rule with explicit marks and T-count
+uses counts in the same space. Block uses a 63-byte count message.
+Sparse is the default six-symbol block control. The final columns
+calibrate the token rule with explicit marks, the block count
+rule and the sparse block rule, respectively.}
+\label{tab:small}
+\reporttable{small}
+\end{table*}
+
+At the smaller budget each token request still needs its four
+draft masses. Table~\ref{tab:small} illustrates that a single
+packet saved for a conflict can nevertheless compete with a
+block scheme that has room for records only at positions one
+and two. In particular the fixed-draft comparison at 128 bytes
+does not imply a universal ordering at smaller caps.
+
+\input{transfer}
+
+\subsection{Feedback on sequences of requests}
+\begin{table}[t]
+\caption{\textbf{Online draft mixtures.} Expected calls saved
+per 100 tokens relative to the unedited token packet. Fixed
+keeps 25\% weight on the colder expert. Oracle receives the
+full-vector subgradient.}
+\label{tab:learn}
+\reporttable{learn}
+\end{table}
+
+\begin{table}[t]
+\caption{\textbf{Uncertainty in Table~\ref{tab:learn}.}
+The 95\% intervals use \eqref{eq:adv}. The Raw columns show
+the corresponding direct savings estimated from realized calls.
+Each of the 32 streams is a resampling unit.}
+\label{tab:ci}
+\reporttable{learner_ci}
+\end{table}
+
+Tables~\ref{tab:learn} and \ref{tab:ci} distinguish estimating a
+subgradient from observing an actual benefit. Sign uses the
+positive implicit-exploration estimate with the clipped update
+in the implementation. Centering has a modest effect and neither
+update dominates the rejection control across models. The full-vector
+oracle has the same restricted expert family and step size.
+It gives a reference for the cost of partial information and is
+not an optimal mixture in hindsight.
+
+\section{Implementation checks}
+\label{app:transport}
+
+\subsection{Small laws and serialized messages}
+
+We enumerate all 8,281 ordered pairs of ternary distributions
+with denominator twelve. Including heads and probe counts through
+six gives 149,058 cases per algorithm for the switch and balanced
+rule. Rational arithmetic checks both marginals, the joint
+diagonal and the loss bounds, including deterministic laws.
+For joint verification, enumerate 256 sampled prefix-dependent
+ternary trees with denominator seven and four schedules at depth
+four. All $256\cdot4\cdot3^5=248{,}832$ possible completed paths
+are registered, including impossible paths. A direct expansion
+of the output strings checks the target law. For positive paths
+we also compare the extension probabilities to the interval
+between the token and full block rules.
+
+\begin{table}[t]
+\caption{\textbf{Serialized three-token trials.} Each row uses
+100,000 generated strings. B is the maximum application bytes
+in a round. TV compares the 27 output frequencies to their target.
+Max $|z|$ uses a cell's binomial standard error. The last columns
+give mean calls per string and standardized error from replay.}
+\label{tab:wire}
+\reporttable{wire}
+\end{table}
+
+Table~\ref{tab:wire} exercises the byte implementation, including
+the previous commitment, clock comparisons and an adaptive draft.
+The latter changes its state within a request, so we check its
+output law without making a fixed-policy call prediction. The
+cell checks are dependent and serve as software diagnostics. Exactness
+follows from the coupling argument under its stated conditions.
+
+\subsection{Two processes and an ordered byte stream}
+
+For each study we use 32 fresh prompts and up to 64 target tokens.
+Each method warms up for eight tokens before timing. Within a cycle
+of as many prompts as there are methods, draw a random method order
+and randomize the order of all its cyclic shifts. Each method thus
+occupies each position once per cycle. Order seed 10924 and prompt
+seed 42796 are separate. A prompt shares its seed across conditions.
+The generated token IDs can differ. Every trial starts with new
+caches. There is no other request in the measured decoding loop.
+
+Before prefill the client records an echo time. A setup frame carries
+the prompt IDs, method, seed and length. The server returns a ready
+byte after preparing the cache through the penultimate prompt token.
+The final prompt token anchors the first timed call. Each exchange
+includes cache rollback and produces a prefix plus its final symbol.
+Once the client has finished, a single stop byte concludes a speculative
+trial. A separate profiling frame then reports server times and a
+digest of the prefix known to the server. The last speculative
+commitment needs no further server work, so this digest covers all
+but the last exchange. The streaming control's digest covers its
+entire output.
+
+The client clock starts at the ready byte, after its own prefill,
+and stops at the last decoded token. Client work excludes time
+waiting for replies. Server work covers each request after reading
+its bytes through writing the response, including any dense refill.
+There is no synchronization of absolute clocks between the hosts.
+The session setup, echo, stop and profiling frame lie outside decode
+timing. We count the stop byte in total client traffic. The reported
+per-call sizes exclude it. Transport headers and encryption overhead
+are outside the application budget.
+\input{timing}
+
+\subsection{A common scoring layout}
+\label{app:layout}
+
+Even with a correct sampler, a matrix product for one row and the
+same product in a five-row tensor can round differently. A target
+that varies with the grouping of calls would no longer be a fixed
+tree in Theorem~\ref{thm:global}. We supply an additional scoring
+layout for the full-attention Qwen3 target. It uses a fixed cache
+capacity of 640 and always scores five rows. For a streaming step
+the four unused input tokens are dummy IDs. Assign the row at
+absolute cache position $j$ to physical slot $j\bmod 5$. Supply
+the attention mask explicitly, allowing that row to see exactly
+cache positions zero through $j$. Reorder the output after the
+softmax. A rollback updates a logical length, and the next step
+overwrites any stale entries before they are visible.
+
+Suppose a layer's row output depends only on its own row, its
+permitted keys and values, its absolute position and its fixed
+tensor slot. Assume deterministic execution under these conditions.
+Induction over layers and over the committed prefix then gives
+the same row for every grouping and every uncommitted suffix.
+This is a sufficient condition on the implementation. A kernel
+that normalizes across examples, or uses a different reduction
+order depending on another row, need not satisfy it. The paired
+numerical checks probe the condition on a finite set of paths.
+\input{numerics}

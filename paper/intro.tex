@@ -1,0 +1,58 @@
+\section{Introduction}
+
+A phone running a small language model can send four proposed
+tokens to a server in twelve bytes. The server can score all four
+positions in one forward pass of a larger model. Returning the
+probabilities needed for ordinary speculative sampling is less
+straightforward. At a vocabulary of 151,936, even one dense row of
+four-byte probabilities takes over half a megabyte. A single
+rejection can require just such a row.
+
+The difficulty is deciding \emph{which} token to send instead.
+Standard speculative sampling keeps as much mass as possible on
+the proposed token \citep{leviathan2023fast,chen2023accelerating}.
+On rejection it must sample from the target's excess over the
+draft. The server may lack the local model, and the client lacks
+the target. A shared random seed already gives a cheap exact
+sampler \citep{daliri2024coupling}, at the cost of discarding some
+usable proposals. A sparse upload can do better by changing the
+draft before sampling \citep{zheng2025tk}. Asking again can
+recover missing information \citep{asymspec}, but puts another
+network round trip on the decoding path.
+
+We study a client that wants to keep its own proposal law, make
+one request per block and put a hard cap on the reply. The
+objective is to finish a prescribed generation with as few verifier
+calls as possible. We require the exact distribution of the entire
+target text, including where it ends. The protocol can spend its
+approximation budget only on how much computation it reuses.
+
+\lead{The idea.}
+Draw a small set of candidate corrections before deciding whether
+to keep the proposal. If none works, switch the entire decision to
+the shared sampler. Even an apparently accepted proposal can be
+overturned. This freedom avoids the bias of patching just the
+rejections. Shared random heights let the server pack several
+candidates into the space of one explicit record. A recursive
+version can also recover a proposal by using information from later
+positions in the block.
+
+\lead{What the guarantee measures.}
+We give matching communication bounds in a specified public-coin
+interface. Connecting them to completed requests requires some
+care. A verifier that emits the most tokens in one call can emit
+fewer after two. We exhibit a strictly positive binary example
+and prove a different optimality result for the number of calls
+needed to finish. The proof gives a price for each lost prefix,
+which also lets us study changing the draft itself.
+
+\lead{Where the method helps.}
+A 16-byte upload and 112-byte reply recover most of the gap between
+shared sampling and full block verification on four model pairs.
+The gain over a calibrated sparse draft is smaller and depends on
+the model. We measure actual message lengths, verifier time and
+client latency separately. When a server can stream cheaply, the
+time spent waiting for replies can outweigh the saved calls.
+
+The code, data and reproducible checks are available at
+\url{https://github.com/ddy314/packet-speculation}.

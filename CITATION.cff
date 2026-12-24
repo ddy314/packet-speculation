@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying preprint if you use this code or data."
+title: "How Much Must a Speculative Verifier Send?"
+type: software
+authors:
+  - given-names: Daoyu
+    family-names: Dong
+    affiliation: University of Electronic Science and Technology of China
+repository-code: "https://github.com/ddy314/packet-speculation"
+preferred-citation:
+  type: unpublished
+  title: "How Much Must a Speculative Verifier Send?"
+  authors:
+    - given-names: Daoyu
+      family-names: Dong
+      affiliation: University of Electronic Science and Technology of China
+  year: 2026
+  url: "https://github.com/ddy314/packet-speculation/blob/main/artifacts/paper.pdf"

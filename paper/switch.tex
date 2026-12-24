@@ -1,0 +1,142 @@
+\section{Switch between complete couplings}
+\label{sec:switch}
+
+A marked target sample consists of a token $J\sim p$ and a height
+$U\sim\mathrm{Unif}[0,p_J)$. A client can detect a hit by testing
+$U\ge q_J$. A hit has probability $\delta$, and its token has law $R$
+from \eqref{eq:residual}. This test is also useful in interactive
+recovery after rejection \citep{asymspec}.
+
+\lead{The truncation trap.}
+Suppose the client accepts a proposal by the usual test $A$ at rate
+$\alpha_X$. On rejection it tries $m$ independent marked samples and
+uses the first hit. With no hit, it substitutes a fresh draw from $p$.
+The output law is then
+$c+\delta(1-a^m)R+\delta a^m p$, at distance
+$\delta a^m\tv(R,p)$ from the target. Replacing the final draw by
+$Z$ can also fail. Take $p=(1/2,1/2,0)$, $q=(1/2,0,1/2)$ and $m=1$.
+All the first token's mass has already been assigned to accepted
+proposals. Yet $\Pr(X=3,Z=1)=1/6$, and the probe misses independently
+with probability $1/2$. The substitution creates $1/12$ excess mass
+on that token.
+
+\lead{The switch.}
+Let a packet provide a hit of law $R$ or report a miss with probability
+$f$. Its randomness is independent of $(X,A,Z)$. Resolve the position
+by the following rule.
+\begin{equation}
+ Y=\begin{cases}
+ Z & \text{on a packet miss},\\
+ X & \text{on a hit and }A,\\
+ \text{hit token} & \text{on a hit and }A^c .
+ \end{cases}
+ \label{eq:switch}
+\end{equation}
+A miss selects the \emph{whole} shared coupling, including when the
+ordinary test would have accepted. Conditional on either packet outcome
+(hit or miss), $Y$ has law $p$. The proposed token always has law $q$.
+It follows that
+\begin{equation}
+ d_i=c_i-f(c_i-g_i),\qquad
+ \Delta\le f\,\frac{\delta(1-\delta)}{1+\delta}.
+ \label{eq:diag}
+\end{equation}
+The test $A$ may depend on the shared race, provided it has the
+prescribed conditional probabilities. The independence requirement
+is on the packet.
+
+\begin{theorem}[Sharp loss for an independent list]\label{thm:list}
+Suppose the output must be one of $X,Z$ and $m$ further independent
+target draws, with the latter list independent of the shared pair.
+At fixed $\tv(p,q)=\delta$ and $V\ge3$, the minimax loss of exact
+resolvers is
+\begin{equation}
+ \frac{\delta(1-\delta)^{m+1}}{1+\delta}.
+ \label{eq:list}
+\end{equation}
+The lower bound holds even if the resolver knows both laws.
+\end{theorem}
+\begin{proof}
+The independent marked list gives $f=a^m$, proving the upper bound.
+For $p=(a,\delta,0)$, $q=(a,0,\delta)$, the event $X=3,Z=1$ has
+probability $a-g_1=a\delta/(1+\delta)$. With probability $a^m$ all
+further candidates equal token one. Exactness forbids emitting token
+three, so this event forces off-diagonal mass into token one. This costs
+at least the amount in \eqref{eq:list}.
+\end{proof}
+A head table or a specially correlated list changes the available
+information. Theorem~\ref{thm:lower} addresses arbitrary encodings.
+
+\subsection{Sending the head once}
+\label{sec:head}
+
+Often a few high-probability tokens are shared by both models.
+Independent probes can keep spending their budget on them. Send $p_i$
+for the $h$ largest target entries $H$, then $m$ marked samples
+conditional on the tail. At the client define
+\[
+ M=\sum_{i\in H}c_i,\quad T=\sum_{i\notin H}p_i,\quad
+ D=\sum_{i\in H}\pos{p_i-q_i}.
+\]
+Each trial uses a fresh draw from an envelope of mass
+$C=1-M=T+D$. Choose a head excess with probability $D/C$, in proportion
+to its positive mass, and declare a hit. Otherwise test the next
+tail record. The unconditional hit mass of label $i$ per trial is
+$\pos{p_i-q_i}/C$. Thus
+\begin{equation}
+ \rho=\frac{a-M}{1-M},\qquad f=\rho^m .
+ \label{eq:miss}
+\end{equation}
+If $C=0$ the laws agree. An empty tail with $D>0$ gives a hit for
+certain. If $\delta=0$ the fallback is already maximal.
+
+The server can choose $h$ without knowing $q$. Since $C\le T+\delta$,
+\begin{equation}
+ \Delta\ \le\ \delta\left(\frac{T}{T+\delta}\right)^m
+ \ \le\ T\,\frac{(m-1)^{m-1}}{m^m}.
+ \label{eq:tail}
+\end{equation}
+The second inequality maximizes the middle term over $\delta\ge0$,
+with factor one for $m=1$. For a width of $k$ records we minimize
+the right side over $h+m=k$, $m\ge1$, favoring smaller heads at ties.
+This is a distribution-free choice. It can be conservative on a
+particular pair.
+
+\subsection{How to encode more probes}
+\label{sec:clock}
+
+We also implement a version of the histogram argument that avoids
+scanning $mV$ uniform points. For each tail label $i$ take an independent
+public unit-rate Poisson process $N_i$, separate from the proposal race.
+At exposure $t$ the count for label $i$ is $N_i(t p_i/T)$.
+The total $N(t)$ is a rate-one Poisson process. For a capacity $m$, use
+the last time $t$ on a public grid for which $N(t)\le m$. Send this
+grid index and the histogram.
+
+\begin{prop}[Recovering the marked list]\label{prop:poisson}
+Conditional on the selected time and the total $S=N(t)$, the client
+can reproduce the token and hit indicator of $S$ independent marked
+tail samples in random order. The packet miss probability is
+$\E[\rho^S]$.
+\end{prop}
+\begin{proof}
+For a fixed $t>0$, conditional on $N(t)=s$, the unordered points are
+$s$ independent samples from the normalized tail with independent
+uniform heights under their respective columns. Indeed, each clock
+point at location $b\le t p_i/T$ represents height $bT/t$.
+The event that $t$ is selected requires only that the next grid count
+exceed $m$, unless $t$ is the final grid time. Given $s$, this event
+depends on independent future increments. All earlier counts are
+automatically at most $m$. Thus selection preserves the conditional law.
+For each transmitted count $n_i$, the client marks the first
+$\min\{n_i,N_i(tq_i/T)\}$ arrivals as misses. A uniform permutation
+restores an ordered list. Independent head decisions now give
+\eqref{eq:miss} with $m$ replaced by $S$. At $t=0$ the list is empty.
+\end{proof}
+
+We use $t\in\{0,1/4,\ldots,255/4\}$. A slack bin fills unused
+positions, giving $\binom{V+m}{m}$ possible histograms. With
+$V=151{,}936$, 56 bytes for a tail hold eight explicit records or one
+grid byte and a histogram of capacity 32. Its mean count is $31.875$
+to three decimals. Appendix~\ref{app:wire} gives the count law,
+head choice, bit layout and computational costs.

@@ -1,0 +1,18 @@
+{
+  "iclr-preview.pdf": {
+    "bytes": 558837,
+    "sha256": "4c931e8087b53ffc18562df17bfed90f8a06eeeed620b60a210ae42417fd29b7"
+  },
+  "paper-source.tar.gz": {
+    "bytes": 169354,
+    "sha256": "08352631d8a9a4befc7f1ae05eef4635bd1114d6c98ecf171a7d539776ab462e"
+  },
+  "paper.pdf": {
+    "bytes": 807804,
+    "sha256": "eb2347e6a993568adbdeaafad3e83dd73d3478086c524d5adf4edbc6890de45f"
+  },
+  "reproduction.tar.gz": {
+    "bytes": 429938032,
+    "sha256": "fe3529336991dc5fadb90aeeeaa050ee8a8497bfe20b542fdaf2a4d42ff70239"
+  }
+}

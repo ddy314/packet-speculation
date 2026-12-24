@@ -1,0 +1,19 @@
+A client drafts four tokens. A server scores them in one pass
+but cannot run the client's model. How short can its reply be if
+the client must sample exactly from the server? With shared
+exponential proposals, we prove that
+$\Theta_L(\eps^{-1}\log(1+V\eps))$ reply bits per call suffice
+and are necessary to finish within a factor $1+\eps$ of the
+full-information call count in expectation. Here $V$ is the
+vocabulary size, $L$ is fixed and $1/V\le\eps\le1/32$.
+Maximizing output after a fixed number of calls is a different
+objective. A binary counterexample separates the two.
+Our protocol sends counts of possible corrections. When none works,
+the client can reconsider even an apparent match. On four model
+pairs and 241,588 generated tokens, a 128-byte exchange takes
+32.31 expected calls per 100 tokens, against 32.28 with full
+information and 34.20 with shared sampling alone. Calibration gives
+a 1.44\% saving over a tuned sparse draft on held-out tasks, with
+a small reversal on new instructions for Qwen3 1.7B. On a live link,
+server work per token falls by 40.4\% relative to streaming,
+while round trips and client work make delivery slower.

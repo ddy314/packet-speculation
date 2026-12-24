@@ -1,0 +1,110 @@
+\section{How much can the client change?}
+\label{sec:edit}
+
+Sending a compressed distribution and then sampling from that distribution
+can be a strong alternative to transmitting a correction. It also changes
+the proposal. We separate the price of this edit from the price of the
+reply.
+
+\subsection{A worst-case price for a changed decision}
+
+For a proposed edit $q\to q'$ define
+\[
+ \lambda(q,q')=\min_{i:q_i>0} q'_i/q_i,\qquad
+ \rho_\infty=-\ln\lambda(q,q').
+\]
+This is the order-infinity R\'enyi divergence
+$D_\infty(q\Vert q')$, allowing infinity. For any target the new
+maximal diagonal satisfies $c'_i\ge\lambda c_i$. A point target at
+a minimizing index makes the factor exact. In absolute terms the
+largest possible decrease in total overlap is $\tv(q,q')$, by the
+triangle inequality with equality at $p=q$.
+
+\begin{prop}[Changing a leader]\label{prop:edit}
+The smallest worst-case log price of promoting a token $k$ to
+a weak mode of the draft is
+\begin{equation}
+ \inf_{q':\,q'_k=\max_i q'_i}D_\infty(q\Vert q')
+   =\ln(1+\max_i q_i-q_k).
+ \label{eq:promotion}
+\end{equation}
+If each proposed prefix $y$ of a call has edited draft probability
+at least $\sigma$ times its original probability, then the edited
+full block verifier retains at least $\sigma$ times every matched
+prefix mass. An exact verifier within $\eps$ expected matches of
+that edited optimum at every start has expected call count at most
+$C/(\sigma-\eps)$ for $\sigma>\eps$.
+\end{prop}
+\begin{proof}
+With $q'\ge\lambda q$, promotion requires at least
+$\lambda(\max_i q_i-q_k)$ extra mass at $k$. Its entire slack is
+$1-\lambda$. At equality take $q'=\lambda q+(1-\lambda)e_k$.
+For the block assertion use \eqref{eq:minmass}, with $0<\sigma\le1$.
+In \eqref{eq:regret} insert and subtract the edited optimum. The
+change due to editing is at most $(1-\sigma)(1-G(h))$ by
+\eqref{eq:g}. The packet loss is at most $\eps$. Sum and rearrange.
+\end{proof}
+
+One can multiply the per-slot values of $\lambda$ along paths for
+a conservative $\sigma$. The bound permits history-dependent edits
+when the factor holds at every start. Hard truncation can have
+infinite log price and still work well on a particular target.
+
+\subsection{A price on the observed target paths}
+
+Let $H$ be the top draft tokens and let $r=q(H^c)<1$. Truncation to
+$H$ and renormalization changes one-step overlap by exactly
+\begin{align}
+ a'-a&=\sum_{i\in H}
+ \min\{\pos{p_i-q_i},q_i r/(1-r)\}\nonumber\\
+ &\quad-\sum_{i\notin H}c_i .
+ \label{eq:transfer}
+\end{align}
+The first term measures how much new head mass fills actual target
+deficits. The second is the common tail mass destroyed by the edit.
+Neither entropy nor the probability of the leading token alone
+determines the sign.
+
+For tokenwise verification one can similarly attribute changes in
+\emph{calls} to individual emitted tokens. On a fixed target path
+let $D^a_t$ be the conditional probability of a match under policy
+$a$, and $O^a_{tj}$ the probability of visiting token $t$ in slot
+$j$ of a call. Here the two policies have no reserve. Define
+$\Gamma^0_{tj}$ as the reduction in remaining baseline calls from
+matching instead of stopping at that slot. Then
+\begin{align}
+ C^0_y-C^1_y
+ &=\sum_{t,j}O^1_{tj}\Gamma^0_{tj}(D^1_t-D^0_t),\nonumber\\
+ &\hspace{2em}0\le\Gamma^0_{tj}\le1 .
+ \label{eq:edit}
+\end{align}
+This is a conditional path identity for token tests.
+Equation~\eqref{eq:regret} for joint blocks averages over future
+text before pricing a prefix. Confusing these two conditioning
+operations would recreate the problem in Section~\ref{sec:two}.
+
+\subsection{One bit of feedback}
+
+The client may have no calibration data. For the token protocol let
+$r_1,\ldots,r_K$ be local experts and $Q=\sum_k w_k r_k$ their
+current mixture. On each reached proposal $X$, including the first
+mismatch, the server can return $b_X=\ind\{Q_X>p_X\}$ using spare
+bits. At a fixed prefix the rejection objective
+$\ell(w)=\tv(p,Q)$ has subgradient
+\begin{equation}
+ g_k=\sum_{i:Q_i>p_i} r_{ki},\qquad
+ \E_{X\sim Q}[b_X r_{kX}/Q_X]=g_k .
+ \label{eq:sign}
+\end{equation}
+The token protocol reaches a position before consulting that position's
+proposal. It can therefore use these estimates in a delayed
+exponential-weights update after the call. Whether a joint block
+ultimately commits a position can depend on later proposals. We do
+not apply this argument to its committed subset.
+
+Appendix~\ref{app:feedback} gives an implicit-exploration regret
+bound on the learner's own visited prefixes, a limitation of
+rejection-only feedback and the reserve version of \eqref{eq:edit}.
+This objective measures alignment. Better alignment at the visited
+positions need not minimize calls, and fitting the target's emitted
+tokens by log loss optimizes a different function.

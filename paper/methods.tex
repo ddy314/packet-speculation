@@ -1,0 +1,204 @@
+\section{Experimental design}
+\label{app:methods}
+
+\subsection{Sampling units, laws and stopping}
+
+The development set uses 32 MBPP test prompts \citep{mbpp} and 32
+UltraFeedback test SFT prompts \citep{ultra}. We generated up to
+96 continuation tokens per prompt with the Qwen2.5 and SmolLM2
+pairs. At a budget of 128 bytes the best two mean token-protocol
+scores were 31.331 and 31.333 calls per hundred tokens for widths
+$(8,4)$ and $(7,5)$. At 64 bytes $(3)$ gave 31.665. The corresponding
+sparse choices were 11 and 6 symbols. We selected these by mean
+performance across the two development pairs. We kept the original
+token comparison after adding joint verification. Block allocations
+were fixed before computing the position-dependent block estimates.
+
+For each test task we rank nonempty prompts by a 64-bit key from
+SHA-256 of the task name, original row and seed 20261224. We skip
+duplicate stripped texts within each task. The first 128 unique rows
+per task enter every main comparison. We use HumanEval function
+prompts \citep{humaneval}, GSM8K test questions \citep{gsm}, No Robots
+test instructions \citep{norobots} and the inputs of the Aya dataset
+test split \citep{aya}. For code only, prepend a short instruction
+to complete a Python function. We use no reference solutions,
+execute no completions and do not measure task accuracy. Text
+truncation at 512 input tokens keeps the beginning and end of the
+templated prompt equally. The tokenizer vocabularies must coincide
+within each pair. We apply the target's chat template to both models
+with an assistant generation prefix and thinking disabled on Qwen3.
+
+We use Transformers 4.57.6. The four primary pairs use bfloat16
+computation. OLMo~2 and the transfer runs use float16. In the
+live tests the draft uses bfloat16 and the target uses float16.
+Where indicated, the target uses bitsandbytes NF4 with double
+quantization and the corresponding compute type. Probability
+reductions use binary64. The repository records exact revisions,
+batch sizes, end conditions and environment versions by panel.
+
+Targets generate up to 128 tokens, including the first configured end
+token if present. The primary sampling law is full softmax at temperature
+one with no repetition penalty. The key for the uniform stream uses
+the prompt ID and seed 71832. At every prefix both models consume
+the same realized history. The reference draw uses an inverse cumulative
+sum in binary64. Positions after an end token never enter the scores.
+The same prompt ID uses the same uniform stream across model pairs,
+without forcing the same output. We naturally weight longer generations
+more in the ratio of calls to tokens.
+
+The independent IFEval collection \citep{ifeval} supplies 192 prompts
+for a temperature-one repetition, an independent seed (272727), a
+temperature of 1.3, and a restricted law. The latter takes temperature
+0.7, the top 20 logits and then the shortest prefix carrying 90\% of
+their renormalized mass. Each of these settings applies to both models.
+Further calibration modifies only the draft on its retained support.
+The two seeds share the same prompts. Separate IFEval ranks 192--223
+and 304--335 are used for live decoding. Ranks
+288--303 are reserved for numerical checks. All ranks start at zero.
+
+\subsection{What is integrated}
+
+The frozen path records store a statistic per emitted token and
+alternative, with reductions in binary64 and storage in binary32.
+They suffice to integrate all proposal, rejection and correction
+decisions conditional on that path under the ideal row laws.
+We use the unclipped ratio $q_i/p_i$ for a joint block. A large
+ratio affects the probability of later matches and cannot be clipped
+at one. At each slot, all earlier full-branch or fallback choices
+give at most eight incoming weights. For each we record
+$(a_s-M_s)/(1-M_s)$ for every required head. A fallback leaves $s$
+unchanged. A successful packet updates it to $\min(1,s p_i/q_i)$.
+All starting positions are evaluated before composing calls by the
+recursion in Section~\ref{sec:replay}. Runs that reconstruct these
+additional statistics must match the saved target IDs and their
+stored probabilities.
+
+The replay estimates are expectations over verifier randomness,
+conditional on one sampled continuation per prompt and target setting.
+They are not wall-clock measurements. The live trials draw anew from
+the implemented sampler with finite arithmetic. Exactness of the
+coupling is proved for supplied causal kernels. Kernel arithmetic,
+rounding to stored statistics and the finite-state random generator
+are distinct issues. The numerical test compares two four-proposal
+suffixes and scores one token at a time on the same committed history.
+Each of 16 prompts undergoes two cycles through all five possible
+rollback lengths. In that test only, continue through an end marker
+so that no cache transition is skipped.
+
+\subsection{Baseline construction}
+
+\lead{Draft transmission.}
+For $k$ chosen symbols and $n$ mass units use largest-remainder
+rounding of the normalized top-$k$ draft. The sum of the rounded
+counts is exactly $n$. Sample from these counts, then verify the
+reconstructed proposal either tokenwise or as a full block. This
+preserves the target law. The number of codes for one row including
+the proposed rank is bounded by
+\[
+ k\binom Vk\binom{n+k-1}{k-1}.
+\]
+Enumerate the subset and the weak composition, then append the rank
+in mixed radix. Use $8\lfloor(B-8)/4\rfloor$ bits per row for total
+budget $B$ bytes. For the locked control choose the largest feasible
+$n$ from powers of two from $16$ to $4096$ and $2^{16}-1,2^{32}-1$.
+For a stronger control use a public uniform quantile at both ends so
+that the rank need not be sent, and search every feasible integer
+denominator up to $2^{31}-1$ for the largest one. Scan $k\in
+\{4,5,6,7\}$ for 64 bytes and $\{8,10,11,12,13,14,15,16\}$ for
+128, dropping infeasible choices. We also extend each scan to every
+feasible support size. At 128 bytes a row has 240 bits and even
+a 20-subset of the smallest vocabulary already exceeds this
+space. We therefore check every feasible size through 19, including
+a point draft. Other baselines include a single
+leading draft token, the unquantized top-$k$ conditional and a
+full-vocabulary weak composition with $n$ choices of sampled unit.
+The latter uses the largest denominator through 1024 fitting
+$n\binom{V+n-1}{n}$. A point mass is verified by comparing the
+single proposal to a target draw.
+
+\lead{Sending target information.}
+A direct list control sends the leading three target masses and a
+conditional tail draw at each position. The client matches head label
+$i$ with joint mass $c_i$. The remaining draft and target measures
+of equal mass $1-M$ are coupled independently. This gives conditional
+diagonal $q_i/(1-M)$ outside the head. With the commitment, four
+proposed IDs, a bonus and $4(3\cdot7+3)$ reply bytes, this fits in
+115 bytes. At an explicitly sparse target, sending all positive
+entries suffices. For example, a public limit of 20 entries costs
+at most $16+3+4\cdot20\cdot7=579$ bytes with zero padding in
+the same layout. This layout gives a sufficient size.
+
+\lead{Escalation.}
+Under ordinary maximal token tests let $O_t$ be the probability that
+a proposal is reached, summed over slots at a prefix. For a reply of
+$m$ independent marked draws on rejection, the expected number of
+refills at that position under a single dense rescue is estimated by
+$O_t\delta(1-\delta)^m$. With repeated independent lists, the expected
+extra trips are estimated by
+\[
+ O_t\delta\,\frac{(1-\delta)^m}{1-(1-\delta)^m}
+\]
+for $\delta>0$, and zero at $\delta=0$. Reaching the position
+depends only on preceding tokens and coins. Integrating out the local
+rejection and probe events therefore gives an unbiased prefix
+estimate. This is different from conditioning the rejection event
+on the emitted token. The live controls include one scheme with
+four head entries and eight probes and another with twelve probes.
+
+\subsection{Selection and uncertainty}
+\label{app:uncertainty}
+
+For a model pair resample 128 prompts with replacement in each task
+and recompute the ratio of sums. Use the same multiplicities for
+competing methods and across the four paired models when pooling.
+We use 10,000 replicates, seed 3019317, and the 2.5 and 97.5
+percentiles. Divide the pooled difference in rates by the pooled
+reference gap for a gap fraction. A percentage of shared calls saved
+instead divides by the shared rate. The intervals describe sampling
+of prompt clusters and their associated paths. They do not quantify
+uncertainty about new model families, and they are pointwise,
+without simultaneous coverage for exploratory scans.
+
+For each pair in turn hold out one task, select a setting on the
+remaining three by total calls, and evaluate it on the held-out task.
+Repeat for each held-out task and aggregate only its test calls.
+The draft temperature grid is $\{0.5,0.7,0.85,1\}$. The public sparse
+policy can select both support and temperature. The full-information
+reference and packet methods each select a temperature. We repeat
+selection within each bootstrap replicate. For transfer to IFEval
+we fit on all four main tasks once, then keep those choices fixed
+while bootstrapping IFEval prompts.
+
+\subsection{Feedback simulation}
+
+We use the raw draft and its temperature-0.5 version as two local
+experts, initialized at weights $(0.75,0.25)$. Update the log odds
+after a completed call with step size 0.1, using $\gamma=0.01$ for
+implicit exploration. Compare the centered estimate, the positive
+estimate, the same positive estimate with a mismatch indicator
+substituted for the sign, the gradient of emitted-token log loss,
+the exact full-vector subgradient and a frozen initial mixture.
+The last observed mismatch counts. No controller observes future
+unreached proposals, a bonus as a draft label or a partial update
+from an unfinished call.
+
+The simulation samples a proposal conditional on the fixed target
+path. Given $Y=i$ the switch has its original branch probabilities.
+On the maximal branch $X=i$ with probability $c_i/p_i$. Otherwise
+draw $X$ proportionally to the draft excess. On the shared branch,
+sample a winning time $T$ of unit exponential rate. Set $E_i=T p_i$
+and $E_j=T p_j+E'_j$ for $j\ne i$, with independent unit exponentials
+$E'_j$, and determine $X$ by the draft race. Given a match the
+probability of a free slot is $w_i/c_i$ on the maximal branch and
+$w_i/g_i$ on the shared branch. No other information about the race
+is used by these controllers.
+
+Each pair has 32 streams of 16 prompts. We shuffle stored batches
+with seed 7831 and assign at most one prompt per stream per batch.
+Carry weights across prompts in a stream. Use independent conditional
+simulation seeds 3117, 10013 and 74421 with shared random numbers across
+policies within a seed. Average over seeds in each stream and resample
+whole streams in pairs across policies. We retain raw counts alongside
+\eqref{eq:adv}. The live feedback control instead resets on every
+request and sees the integer comparison, so it tests protocol behavior
+without any cross-request state.

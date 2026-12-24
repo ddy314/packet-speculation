@@ -1,0 +1,53 @@
+\section{Related work}
+
+\lead{What can be coupled without a message?}
+Correlated sampling studies two parties required to sample their own
+laws from public coins \citep{bavarian2020optimality,angel2021pairwise}.
+\citet{daliri2024coupling} analyze shared Gumbels and show how to
+make speculative decoding invariant to the drafter at a fixed seed.
+We require equality in distribution. Seedwise identity is stronger
+and our switch generally loses it. List coupling \citep{rowan2025list}
+studies how to align collections of samples. Our list bound fixes a
+shared race pair and restricts which tokens may be emitted.
+Our bit bound removes this list restriction but fixes the upload.
+The deletion argument is related to the universal relation
+\citep{kapralov2017optimal} and uses the extra constraint that the
+receiver must also be exact on every unpromised input.
+
+\lead{What can move across the link?}
+Quantizing before sampling \citep{zhang2025qsv} or transmitting a
+sparse draft \citep{zheng2025tk} makes an altered proposal law
+available to the server. \citet{zheng2025tk} already observe that
+truncation can move acceptance in either direction.
+A server-side draft replica can reconstruct the missing probabilities
+\citep{disco}. Hybrid and hierarchical residual sampling can divide
+work between endpoints \citep{xcosd,tang2026two}. AsymSpec combines
+compact uploads with escalating correction messages and scheduling
+across requests \citep{asymspec}. Shared noise can also guide draft-tree
+pruning \citep{pando}. Our question fixes a single proposed path,
+a server without a draft replica and a hard limit on the one reply.
+The interactive controls isolate the cost of escalation. They do not
+implement any paper's entire serving system.
+
+\lead{What should be optimized?}
+Speculative sampling \citep{leviathan2023fast,chen2023accelerating}
+uses maximal coupling one token at a time. \citet{sun2025block}
+derive the full-information block rule. Its prefix probabilities
+also inform drafter training \citep{kim2026bv}.
+\citet{zhao2026rounds} use conditional target rollouts and a Markov
+reward process to train parallel and semi-autoregressive drafters.
+They show that optimizing a local loss can choose a worse drafter.
+We fix the same autoregressive draft tree, vary the verifier and
+distinguish a fixed call budget from finishing a request. Our
+conditional replay adds packet availability, incoming weights and
+the packet reserve.
+
+\lead{Changing the drafter.}
+Existing work adapts decoding parameters, chooses among models,
+and trains drafters from verification feedback
+\citep{banditspec,notabandit,kim2026meta,qian2026online,kumar2026tts}.
+Our client can evaluate several transformations of a single logit
+vector. It observes a one-coordinate comparison on reached proposals.
+The resulting bound concerns the best fixed mixture's alignment
+on these visits. The experiments additionally measure calls and
+include a fixed calibration control.

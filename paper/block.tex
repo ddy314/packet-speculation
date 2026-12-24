@@ -1,0 +1,252 @@
+\section{One reply for a block of proposals}
+\label{sec:block}
+
+The client now drafts a path $X_{1:L}$ autoregressively. A single
+target forward pass supplies all $L$ next-token laws at the proposed
+prefixes and the law of a bonus token. The client must commit a
+prefix of length $\tau$ followed by one correction or bonus.
+Decoding then restarts at the committed prefix. End markers and the
+requested length truncate this output. We give two ways to use the
+same packets.
+
+\subsection{Saving records on unambiguous positions}
+\label{sec:lazy}
+
+First consider applying \eqref{eq:switch} from left to right.
+If $A$ holds and $Z=X$, both branches agree. Skip the packet.
+If $A$ fails and $Z\ne X$, neither branch can extend the path.
+Send the packet to resolve the correction and stop the reply there.
+Otherwise the server must allow for a continuation. It assigns
+nonincreasing packet widths to successive conflicts and uses the
+shared coupling alone once the reserve is exhausted. At each slot the
+width is determined \emph{before} seeing the current proposal. Skipping
+uses the equality of the two possible outputs. Allocating a larger
+packet because the current proposal looks bad would generally change
+the law.
+
+We can increase the probability of the free case. Write
+$T_q=E_X/q_X$, the winning time. It is unit exponential and independent
+of $X$. Use
+\begin{equation}
+ A=\{1-\exp(-T_q)\le\alpha_X\}.
+ \label{eq:time}
+\end{equation}
+Given $X=i,T_q=t$ the remaining clocks have independent exponential
+excesses over $t q_j$. Consequently
+$\Pr(Z=i\mid X=i,T_q=t)=\exp[-t(q_i/g_i-1)]$ when $g_i>0$.
+This decreases in $t$. Of tests using only the proposed ID, its two
+masses, the winning time and private randomness, the threshold
+\eqref{eq:time} maximizes the free diagonal at the required acceptance
+rate. Integration gives
+\begin{equation}
+ w_i=\Pr(X=Z=i,A)=g_i\big[1-(1-\alpha_i)^{q_i/g_i}\big].
+ \label{eq:w}
+\end{equation}
+Set $w_i=0$ for $g_i=0$. An independent coin gives $g_i\alpha_i$.
+The two tests have identical single-position reuse. Their difference
+is whether a future conflict can still receive a packet.
+
+In four slots a reserve of widths $(8,4)$ uses a 32-byte request
+and at most a 96-byte reply. Width $(3)$ gives a total cap of 61 bytes.
+The server can use spare bits to send comparison feedback
+(Section~\ref{sec:edit}). We call this the \emph{token protocol}.
+
+\subsection{Delaying the decision to commit}
+\label{sec:joint}
+
+Verifying each token maximally can give up useful matches.
+Block verification \citep{sun2025block} lets a later proposal
+rescue an earlier one. Its full-information rule involves a sum
+over the vocabulary at every position. We show how to implement
+a bounded approximation to its reuse while preserving the exact
+output law. The client can send just the proposed IDs. The server
+sends $p_X$, $Z$ and a fixed-width packet at each equipped position,
+plus a bonus. The client resolves all of these locally.
+
+\lead{The recursive invariant.}
+At a node of the scored path let $s\in[0,1]$ be an incoming weight.
+The node must return an empty outcome $\bot$ with probability $1-s$.
+Otherwise, its returned string, completed if necessary by fresh
+target sampling, must have the conditional target law. Start with
+$s=1$. At depth $L$, keep the target bonus with probability $s$
+and return $\bot$ otherwise.
+
+At an internal node define
+\begin{equation}
+ c_i(s)=\min(q_i,s p_i),\enspace
+ a_s=\sum_i c_i(s),\enspace
+ s_i=\min(1,s p_i/q_i).
+ \label{eq:credit}
+\end{equation}
+Only proposed labels need $s_i$. In the full-information recursion
+ask the child of $X$ for an answer at weight $s_X$. A nonempty answer
+is prefixed by $X$. If the child is empty, draw from $\nu_s/(1-a_s)$, where
+\begin{equation}
+ \nu_s(\bot)=1-s,\qquad
+ \nu_s(i)=\pos{s p_i-q_i}.
+ \label{eq:ticket}
+\end{equation}
+When $a_s=1$ this contingency has zero probability. This is a
+backward implementation of the full block rule.
+
+\lead{The packet.}
+The server does not know $s$. The client uses the same head and marks
+as before. Set $M_s=\sum_{i\in H}c_i(s)$. In each trial choose between
+the following alternatives in proportion to their masses, which sum
+to $1-M_s$.
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item With mass $1-s$, obtain the outcome $\bot$.
+\item With mass $\sum_{i\in H}\pos{s p_i-q_i}$, obtain a label
+proportional to this head excess.
+\item With mass $sT$, test a new marked tail draw $(J,U)$.
+Obtain $J$ if $sU\ge q_J$. Otherwise try again.
+\end{itemize}
+An obtained $\bot$ is a valid draw. Exhaustion means that no draw
+was obtained. Given $m$ trials, the exhaustion probability is
+\begin{equation}
+ f_s=\left(\frac{a_s-M_s}{1-M_s}\right)^m.
+ \label{eq:fs}
+\end{equation}
+On availability, the first draw has normalized law $\nu_s$ and
+is independent of $X$. For a histogram use the mean of
+\eqref{eq:fs} over the retained count, comparing clock points to
+$tq_i/(sT)$. Zero weight returns $\bot$ immediately.
+
+\lead{The switch at weight $s$.}
+When a draw is available, run the full recursion and use the draw
+only if the child is empty. On exhaustion, the client uses the
+shared coupling at \emph{unchanged} weight $s$. Figure~\ref{fig:resolve}
+shows the complete decision. In particular, a draw of $\bot$
+can propagate an empty answer to a parent. A packet miss instead
+selects the shared branch.
+
+\begin{figure}[t]
+\hrule\vspace{3pt}
+{\small
+\textbf{Client procedure} $\mathrm{Resolve}(j,s)$\par
+\vspace{-5pt}
+\begin{tabbing}
+\qquad\=\kill
+\textbf{if} $s=0$ \textbf{return} $\bot$\\
+\textbf{if} $j=L+1$ \textbf{return} $\mathrm{Keep}(Y^+,s)$\\
+$x\gets X_j$,\quad $z\gets Z_j$\\
+$u\gets\mathrm{Draw}(j,s)$ using the packet at slot $j$\\
+\textbf{if} $u\ne \mathrm{miss}$\\
+\> $v\gets\mathrm{Resolve}(j+1,\min\{1,s\,p_j(x)/q_j(x)\})$\\
+\> \textbf{if} $v=\bot$ \textbf{return} $u$\\
+\> \textbf{return} $xv$\\
+\textbf{if} $z\ne x$ \textbf{return} $\mathrm{Keep}(z,s)$\\
+$v\gets\mathrm{Resolve}(j+1,s)$\\
+\textbf{if} $v=\bot$ \textbf{return} $\bot$\\
+\textbf{return} $xv$
+\end{tabbing}}
+\vspace{-2pt}\hrule\vspace{3pt}
+\caption{\textbf{One reply suffices for the whole recursion.}
+Start with $\mathrm{Resolve}(1,1)$. The server has already sent
+the bonus $Y^+$, shared tokens, proposed-token masses and packets.
+$\mathrm{Keep}(y,s)$ returns $y$ with probability $s$ and $\bot$
+otherwise. $\mathrm{Draw}$ returns a token, $\bot$ or a miss.
+Juxtaposition concatenates a token and a string.}
+\label{fig:resolve}
+\end{figure}
+
+\begin{theorem}[Bounded block verification]\label{thm:block}
+The recursive protocol satisfies its invariant, including under causal
+changes to the drafter between calls. For each fixed target path its
+probability of accepting at least $j$ proposals lies between that of
+the token switch with the same position-wise packets and that of full
+block verification. For $m_k\ge1$ explicit probes at position $k$, the
+unconditional shortfall in this survival probability from full block
+verification is at most
+\begin{equation}
+ 3\sum_{k=1}^j\frac{m_k^{m_k}}{(m_k+1)^{m_k+1}} .
+ \label{eq:block_bound}
+\end{equation}
+The bound uses deterministic lower bounds on probe counts if the head
+depends on the prefix. For random counts use the corresponding means
+of the summands, with value one for a zero-count fraction.
+\end{theorem}
+\begin{proof}[Proof of exactness]
+Induct backward from the bonus. On availability, a child returns
+a nonempty answer after $X=i$ with joint mass $q_i s_i=c_i(s)$.
+The remaining mass is $1-a_s$, exactly the mass of \eqref{eq:ticket}.
+The total mass for a first token $i$ is therefore $s p_i$.
+On exhaustion, the shared token has law $p$ and survives with
+probability $s$, whether by a child or the direct coin. Both branches
+give the correct conditional suffix by induction. Their mixing event
+is independent of the current race, and each child uses fresh tapes.
+At the root an empty answer is impossible. Applying this result after
+each committed prefix proves sequence-level exactness.
+Appendix~\ref{app:survival} proves the reuse statements.
+\end{proof}
+
+The \emph{block protocol} uses position-wise widths $(3,3,3,2)$ at
+128 bytes, split into 16 up and 112 down. Widths $(1,1,0,0)$ use
+63 bytes. A zero width selects the shared branch. This allocation
+spends some bytes even on easy positions. In exchange it can make
+use of a suffix after an apparent rejection.
+
+\subsection{Measuring calls on a common target path}
+\label{sec:replay}
+
+Consider an actual path $y_{1:n}$ sampled from the target. The
+conditional probability that a token protocol extends at $y_t=i$ is
+$d_i/p_i$. It extends for free with probability $w_i/p_i$ while a
+packet is available. These quantities determine a small recursion over
+the remaining reserve. For the block protocol the two extension
+weights are
+\begin{equation}
+ (1-f_s)\frac{c_i(s)}{s p_i}\ \to\ s_i,\qquad
+ f_s\frac{g_i}{p_i}\ \to\ s .
+ \label{eq:propagate}
+\end{equation}
+The arrow gives the next state. Each branch produces the same
+conditional target law, so conditioning on later target tokens adds
+no likelihood factor. At depth four we can integrate every branch.
+Full block verification simplifies to the running minimum
+\begin{equation}
+ S_j^*(t)=\min_{0\le k\le j}\prod_{\ell=0}^{k-1}
+ \frac{q_{t+\ell}(y_{t+\ell})}{p_{t+\ell}(y_{t+\ell})}.
+ \label{eq:prefix_min}
+\end{equation}
+
+Let $S_j(t)$ be the probability of extending through $j$ slots of
+a call starting at $t$, with $S_0=1$. Starting with unit mass at the
+first token, send mass $S_j-S_{j+1}$ to $t+j+1$ for $j<L$ and mass
+$S_L$ to $t+L+1$, each multiplied by the probability of starting
+at $t$. Drop destinations past the end. The sum of start probabilities
+is the conditional expected number of verifier calls. This accounts
+for the correction, the bonus and the finite horizon. A ratio of
+unconditional mean acceptance rates would lose position and
+prefix dependence.
+
+\subsection{How the bit cost scales to a whole block}
+\label{sec:blockbits}
+
+The one-position rate extends to the stronger block objective.
+Consider an untruncated call, and write $A_L(p,q)=\E[\tau]$
+for the expected number of reused proposals under full block
+verification. Here $p,q$ denote trees of conditional laws. A valid
+reply allows an exact restart after the accepted prefix and one
+additional token.
+
+\begin{cor}[A fixed number of proposals]\label{cor:blockbits}
+Fix $L\ge1$. For $1/V\le\eps\le1/32$, with public exponential
+proposals, the minimum worst-case reply length for exact output and
+$\E[\tau]\ge A_L(p,q)-\eps$ on every input is
+\[
+ \Theta_L\big(\eps^{-1}\log(1+V\eps)\big)
+\]
+for either a hard cap or expected length. The upper bound needs only
+the proposed IDs in the request. The lower bound holds even if the
+client includes their exact draft probabilities.
+\end{cor}
+
+The complication is that the server cannot send a general real number
+$p_X$ in a finite reply. Rounding the target deterministically changes
+the sampler. Instead, round its cumulative probabilities with a common
+random shift for the row and an independent shift at each new node.
+This preserves the mean law exactly. A stability bound for the optimal
+prefix lengths controls the cost in reuse
+(Appendix~\ref{app:rounding}). The same construction puts the deployed
+protocol on an integer grid.

@@ -1,0 +1,169 @@
+\section{From one call to an entire request}
+\label{sec:request}
+
+A server may want to maximize output after a fixed number of calls,
+or to minimize calls until a request finishes. These criteria can
+rank exact verifiers in opposite orders. This matters for the meaning
+of a communication guarantee.
+
+\subsection{A two-call reversal}
+\label{sec:two}
+
+\begin{prop}[A fixed call budget]\label{prop:reversal}
+A valid verifier can emit more tokens in expectation after two calls
+than full block verification of the same four proposals per call.
+This holds even on a binary alphabet with strictly positive probabilities.
+\end{prop}
+
+\begin{proof}
+Use symbols $A,B$ and let $d=1/100$. In the following table $p_t,q_t$
+are the probabilities of $A$ at position $t$. Only position six
+depends on the history. Stop strictly after position ten.
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Position & $p_t$ & $q_t$\\\midrule
+$1$--$4$, $7$, $8$, $10$ & $1/2$ & $1/2$\\
+$5$ & $1/2$ & $1-d$\\
+$6$ after $A$ & $1-d$ & $1/2$\\
+$6$ after $B$ & $1-d$ & $d$\\
+$9$ & $1-d$ & $d$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Both procedures receive the usual four proposals and scored rows.
+The alternative tests whether the first conditional laws are both
+fair coins. If so, apply full block verification to the first three
+proposals and use the fourth target row for the possible bonus.
+Otherwise use all four. For other block lengths or alphabets use
+the standard rule. The branch depends only on the starting
+laws, so the rule is valid for every input, with no inter-call state.
+
+In the first call the standard and alternative rules emit five and
+four symbols respectively. The second call uses all four proposals
+in either case. Applying \eqref{eq:prefix_min} gives the following
+probabilities of extending through $j$ proposals in that call,
+averaged over histories.
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+$j$ & Standard & Alternative\\\midrule
+1 & $1/4+3d/2$ & $1/2+d$\\
+2, 3 & $1/4+3d/2$ & $1/2+2d^2$\\
+4 & $5d/4+3d^2/2$ & $1/2+2d^2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Adding the second correction or bonus, the expected totals are
+$6.80765$ and $7.0106$. Appendix~\ref{app:example} gives the
+calculation and an independent enumeration.
+\end{proof}
+
+\begin{figure}[t]
+\wideplot{two-calls}
+\caption{\textbf{A later start can lose a match.}
+In Proposition~\ref{prop:reversal}, the full verifier guarantees
+six tokens after two calls. The short first call instead gives
+nearly twice the probability of reaching nine.}
+\label{fig:crossing}
+\end{figure}
+
+Figure~\ref{fig:crossing} shows the crossing. This contradicts the multi-iteration comparison in
+\citet[Theorem~2]{sun2025block}. The one-call result and the exact
+target law remain intact. The issue arises when conditioning on
+\emph{output} instead of draft tokens. A high draft-to-target ratio
+at position five can compensate for a low ratio at six. Starting one
+position later loses that opportunity. At a horizon of nine symbols
+the expected costs in the same example are $2.735$ and $2.98$ calls,
+now favoring the standard rule. We next show why.
+
+\subsection{Pricing lost prefixes}
+\label{sec:price}
+
+Consider a fixed pair of trees, a finite length cap and any stopping
+rule determined by the output prefix, such as an end marker. Write
+$C(h)$ for the expected number of calls to finish from prefix $h$
+with full block verification. Put $C=0$ on terminal prefixes and all
+their extensions. Define the value of getting the next token for free
+as
+\begin{equation}
+ G(h)=C(h)-\sum_i p(i\mid h)C(hi).
+ \label{eq:price}
+\end{equation}
+For a verifier $\pi$ let $B^\pi_h(y)$ be the probability, at a call
+starting at $h$, of matching through the entire string $y$.
+For the full verifier use $B^*_h$. Work with untruncated calls and
+set $G$ to zero past the stopping point. Let $\mathcal{H}_\pi$ be
+the sequence of call starts in a request. A verifier with memory
+conditions its probabilities on the history at each start. Each call
+must be exact when completed with fresh target draws.
+
+\begin{theorem}[Cost of a completed request]\label{thm:global}
+We have $0\le G(h)\le1$ at every prefix. The excess expected calls
+over full verification from $h_0$ are exactly
+\begin{align}
+ &C_\pi(h_0)-C(h_0)\nonumber\\[-2pt]
+ &=\E_\pi\!\sum_{h\in\mathcal H_\pi}
+ \ \sum_{1\le |y|\le L}
+ \big(B^*_h(y)-B^\pi_h(y)\big)G(hy).
+ \label{eq:regret}
+\end{align}
+Thus for the same proposal tree full verification minimizes expected
+calls to completion. If expected reused length falls short by at most
+$\eps<1$ at each call, then
+\begin{equation}
+ C(h_0)\le C_\pi(h_0)\le C(h_0)/(1-\eps).
+ \label{eq:global}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+The probability mass of stopping with output $yi$ is
+$B_h(y)p(i\mid hy)-B_h(yi)$, with $B_h(\varnothing)=1$ and
+$B_h=0$ beyond $L$. Indeed after an earlier termination the remaining
+tokens have the fresh target law. Apply this formula to the expected
+cost of continuing with the full verifier after one call. For any
+nonterminal $h$ the full recursion reduces to
+\begin{equation}
+ G(h)=1-\sum_{1\le|y|\le L}B^*_h(y)G(hy).
+ \label{eq:g}
+\end{equation}
+Induct from the leaves. Nonnegativity at descendants gives the upper
+bound one. For the other direction, \eqref{eq:prefix_min} implies
+\[
+ B^*_h(iv)\le q(i\mid h) B^*_{hi}(v).
+\]
+Thus the subtracted sum in \eqref{eq:g} is at most
+\[
+ \sum_i q(i\mid h)\!
+ \left[G(hi)+\sum_{1\le |v|<L}B^*_{hi}(v)G(hiv)\right]\le 1 .
+\]
+Each bracket is at most one by \eqref{eq:g} at the child, or zero
+if the child is terminal. This proves nonnegativity without a
+monotonicity assumption on realized paths.
+
+The difference in expected continuation cost after substituting one
+call of $\pi$ is the inner sum in \eqref{eq:regret}. Telescope these
+differences along the calls actually made by $\pi$. For the same
+proposal law each prefix deficit is nonnegative by the single-call
+bound in Appendix~\ref{app:survival}. Their sum at a start is the
+expected loss of reused length, so the right side lies between zero
+and $\eps C_\pi(h_0)$. Rearranging proves \eqref{eq:global}.
+\end{proof}
+
+\begin{cor}[Bits per call]\label{cor:request}
+In the interface of Corollary~\ref{cor:blockbits}, requiring an exact
+request to cost at most $(1+\eps)C$ in expectation has the same
+$\Theta_L(\eps^{-1}\log(1+V\eps))$ worst-case reply cost per call
+for $1/V\le\eps\le1/32$.
+\end{cor}
+\begin{proof}
+Use the construction with reuse tolerance $\eps/2$. Its binomial
+estimate still has the stated order when $1\le V\eps<2$. For the lower
+bound take a two-token request with the fixed later rows in the
+proof of Corollary~\ref{cor:blockbits}. Its expected cost is two
+minus the probability of reusing the first proposal. The optimal
+cost is $2-a$, so the first-step loss must be at most
+$(2-a)\eps\le2\eps$. Apply \eqref{eq:finite} with
+$n=\lfloor 1/(8\eps)\rfloor$.
+\end{proof}

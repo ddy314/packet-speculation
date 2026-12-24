@@ -5,3 +5,4 @@
 *.parquet binary
 *.pdf binary
 *.png binary
+paper/iclr/* linguist-vendored -whitespace

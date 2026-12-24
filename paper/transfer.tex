@@ -1,0 +1,30 @@
+\subsection{Transfer to new instructions and sampling laws}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Holding the calibration fixed on IFEval.}
+Expected calls per 100 tokens on Q3. The first four methods keep
+the original settings for each sampling law. S-cal.\ and C-cal.\
+apply the sparse and count policies chosen on the four main tasks.
+Gain is calibrated Sparse minus calibrated Counts. Intervals
+resample the 192 prompts within each row.}
+\label{tab:transfer}
+\reporttable{transfer}
+\end{table*}
+
+The 192 instructions in Table~\ref{tab:transfer} are disjoint from
+the live and rollback checks. Base and New seed use full softmax at
+temperature one. Hot sets both temperatures to 1.3. Top-$k,p$ uses
+temperature 0.7 followed by the two filters in
+Appendix~\ref{app:methods}. Fitting on the four main tasks selected
+temperature 0.7 for Counts and 0.5 with 11 entries for Sparse.
+These temperatures act on the resulting draft distribution and
+leave zero masses at zero. The target stays unchanged within a row.
+
+The calibrated sparse policy used fewer calls in all four
+comparisons. With a second seed it saved 0.135 calls per hundred
+tokens. Under top-$k,p$ sampling it saved 0.155. Both pointwise
+intervals exclude zero. The four rows share instructions and
+cannot be treated as four independent replications. Under the
+restricted law even the uncalibrated Sparse, Counts and Full
+rates agree to two decimals.

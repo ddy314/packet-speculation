@@ -1,0 +1,61 @@
+\usepackage{amsmath,amssymb,amsthm,mathtools,graphicx,booktabs,xcolor}
+\usepackage[hidelinks,pdftitle={How Much Must a Speculative Verifier Send?},pdfauthor={Daoyu Dong}]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{prop}[theorem]{Proposition}
+\newtheorem{cor}[theorem]{Corollary}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\tv}{\operatorname{TV}}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\kl}{\operatorname{KL}}
+\newcommand{\pos}[1]{[#1]_+}
+\newcommand{\cond}{\,\middle|\,}
+\newcommand{\wideplot}[1]{\centering\includegraphics[width=\linewidth]{figures/#1.pdf}}
+\newcommand{\lead}[1]{\par\smallskip\noindent\textbf{#1}\enspace\ignorespaces}
+\definecolor{deep}{HTML}{115B60}
+\definecolor{ember}{HTML}{B94925}
+\setlength{\emergencystretch}{1.5em}
+\allowdisplaybreaks
+\newcommand{\reporttable}[1]{%
+  \begingroup\footnotesize
+  \setlength{\tabcolsep}{1.7pt}%
+  \renewcommand{\arraystretch}{1.08}%
+  \input{tables/#1}%
+  \endgroup}
+\begin{document}
+\maketitle
+\ifdefined\previewheader\previewheader\else\thispagestyle{plain}\fi
+\ifdefined\previewheader
+\begin{abstract}\input{abstract}\end{abstract}
+\begin{figure}[!h]\let\overviewcaption\caption\input{overview}\end{figure}
+\fi
+\input{intro}
+\input{question}
+\input{switch}
+\input{block}
+\input{length}
+\input{adapt}
+\input{experiments}
+\input{related}
+\input{conclusion}
+\bibliographystyle{\bibfile}
+\bibliography{references}
+\ifdefined\previewheader
+  \clearpage
+\else
+  \setlength{\abovedisplayskip}{6pt plus 2pt minus 1pt}
+  \setlength{\belowdisplayskip}{6pt plus 2pt minus 1pt}
+  \setlength{\abovedisplayshortskip}{2pt}
+  \setlength{\belowdisplayshortskip}{4pt}
+  \setlength{\jot}{2pt}
+\fi
+\appendix
+\input{lower}
+\input{proofs}
+\input{feedback}
+\input{wire}
+\input{methods}
+\input{supplement}
+\end{document}

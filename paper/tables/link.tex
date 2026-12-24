@@ -1,0 +1,13 @@
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrrr@{}}
+\toprule
+Study & Method & Server & 95\% interval & Time & 95\% interval & First (ms) & Total (s) & $R^*$\\
+\midrule
+Standard & Token & 29.5 & [27.7, 31.3] & 172.5 & [150.6, 206.7] & 711 & 9.88 & $-31.2$\\
+Standard & Stream & 45.6 & [44.4, 47.1] & 45.5 & [44.3, 47.0] & 344 & 2.84 & ---\\
+\midrule
+Fixed & Counts & 29.5 & [28.0, 31.1] & 152.4 & [144.2, 160.9] & 656 & 8.16 & $-16.6$\\
+Fixed & Sparse & 25.3 & [23.8, 26.8] & 141.8 & [133.8, 150.6] & 633 & 7.79 & 4.0\\
+Fixed & Shared & 28.1 & [26.6, 29.7] & 158.5 & [150.1, 167.3] & 640 & 8.76 & $-13.7$\\
+Fixed & Stream & 49.6 & [48.1, 51.1] & 49.5 & [48.0, 51.1] & 343 & 2.89 & ---\\
+\bottomrule
+\end{tabular*}
